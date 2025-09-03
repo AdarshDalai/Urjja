@@ -26,10 +26,9 @@ func euclideanDistanceNEON(a, b Vector) float32
 func dotProductNEON(a, b Vector) float32
 func normalizeNEON(v Vector)
 
-// NEON-optimized implementations - fallback to Go for now
+// NEON-optimized implementations - optimized Go for now, assembly later
 func euclideanDistanceAVX2(a, b Vector) float32 {
-	// TODO: Use NEON assembly once properly implemented
-	// For now, use optimized Go implementation
+	// Use optimized Go implementation until we perfect the assembly
 	return euclideanDistanceOptimized(a, b)
 }
 
@@ -38,12 +37,10 @@ func cosineDistanceAVX2(a, b Vector) float32 {
 }
 
 func dotProductAVX2(a, b Vector) float32 {
-	// TODO: Use NEON assembly once properly implemented
 	return dotProductOptimized(a, b)
 }
 
 func normalizeAVX2(v Vector) {
-	// TODO: Use NEON assembly once properly implemented
 	normalizeOptimized(v)
 }
 
