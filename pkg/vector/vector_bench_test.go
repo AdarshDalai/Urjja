@@ -21,13 +21,13 @@ var (
 func init() {
 	// Initialize with deterministic seed for reproducible benchmarks
 	rand.Seed(42)
-	
+
 	// Create vector operations instance
 	ops = NewVectorOps()
-	
+
 	// Generate query vector
 	benchQuery = generateRandomVector(benchmarkDimension)
-	
+
 	// Generate database vectors
 	benchVectors = make([]Vector, benchmarkVectors)
 	for i := range benchVectors {
@@ -48,10 +48,10 @@ func generateRandomVector(dimension int) Vector {
 func BenchmarkEuclideanDistance(b *testing.B) {
 	v1 := generateRandomVector(benchmarkDimension)
 	v2 := generateRandomVector(benchmarkDimension)
-	
+
 	b.ResetTimer()
 	b.ReportAllocs()
-	
+
 	for i := 0; i < b.N; i++ {
 		_ = ops.EuclideanDistance(v1, v2)
 	}
@@ -60,10 +60,10 @@ func BenchmarkEuclideanDistance(b *testing.B) {
 func BenchmarkEuclideanDistancePure(b *testing.B) {
 	v1 := generateRandomVector(benchmarkDimension)
 	v2 := generateRandomVector(benchmarkDimension)
-	
+
 	b.ResetTimer()
 	b.ReportAllocs()
-	
+
 	for i := 0; i < b.N; i++ {
 		_ = euclideanDistancePure(v1, v2)
 	}
@@ -72,10 +72,10 @@ func BenchmarkEuclideanDistancePure(b *testing.B) {
 func BenchmarkCosineDistance(b *testing.B) {
 	v1 := generateRandomVector(benchmarkDimension)
 	v2 := generateRandomVector(benchmarkDimension)
-	
+
 	b.ResetTimer()
 	b.ReportAllocs()
-	
+
 	for i := 0; i < b.N; i++ {
 		_ = ops.CosineDistance(v1, v2)
 	}
@@ -84,10 +84,10 @@ func BenchmarkCosineDistance(b *testing.B) {
 func BenchmarkCosineDistancePure(b *testing.B) {
 	v1 := generateRandomVector(benchmarkDimension)
 	v2 := generateRandomVector(benchmarkDimension)
-	
+
 	b.ResetTimer()
 	b.ReportAllocs()
-	
+
 	for i := 0; i < b.N; i++ {
 		_ = cosineDistancePure(v1, v2)
 	}
@@ -96,10 +96,10 @@ func BenchmarkCosineDistancePure(b *testing.B) {
 func BenchmarkDotProduct(b *testing.B) {
 	v1 := generateRandomVector(benchmarkDimension)
 	v2 := generateRandomVector(benchmarkDimension)
-	
+
 	b.ResetTimer()
 	b.ReportAllocs()
-	
+
 	for i := 0; i < b.N; i++ {
 		_ = ops.DotProduct(v1, v2)
 	}
@@ -108,10 +108,10 @@ func BenchmarkDotProduct(b *testing.B) {
 func BenchmarkDotProductPure(b *testing.B) {
 	v1 := generateRandomVector(benchmarkDimension)
 	v2 := generateRandomVector(benchmarkDimension)
-	
+
 	b.ResetTimer()
 	b.ReportAllocs()
-	
+
 	for i := 0; i < b.N; i++ {
 		_ = dotProductPure(v1, v2)
 	}
@@ -122,10 +122,10 @@ func BenchmarkNormalize(b *testing.B) {
 	for i := range vectors {
 		vectors[i] = generateRandomVector(benchmarkDimension)
 	}
-	
+
 	b.ResetTimer()
 	b.ReportAllocs()
-	
+
 	for i := 0; i < b.N; i++ {
 		ops.Normalize(vectors[i])
 	}
@@ -135,10 +135,10 @@ func BenchmarkNormalize(b *testing.B) {
 
 func BenchmarkBatchDistance_Euclidean(b *testing.B) {
 	query := generateRandomVector(benchmarkDimension)
-	
+
 	b.ResetTimer()
 	b.ReportAllocs()
-	
+
 	for i := 0; i < b.N; i++ {
 		_ = ops.BatchDistance(query, benchVectors, EuclideanDistance)
 	}
@@ -146,10 +146,10 @@ func BenchmarkBatchDistance_Euclidean(b *testing.B) {
 
 func BenchmarkBatchDistance_Cosine(b *testing.B) {
 	query := generateRandomVector(benchmarkDimension)
-	
+
 	b.ResetTimer()
 	b.ReportAllocs()
-	
+
 	for i := 0; i < b.N; i++ {
 		_ = ops.BatchDistance(query, benchVectors, CosineDistance)
 	}
@@ -157,10 +157,10 @@ func BenchmarkBatchDistance_Cosine(b *testing.B) {
 
 func BenchmarkBatchDistance_DotProduct(b *testing.B) {
 	query := generateRandomVector(benchmarkDimension)
-	
+
 	b.ResetTimer()
 	b.ReportAllocs()
-	
+
 	for i := 0; i < b.N; i++ {
 		_ = ops.BatchDistance(query, benchVectors, DotProductDistance)
 	}
@@ -171,10 +171,10 @@ func BenchmarkBatchDistance_DotProduct(b *testing.B) {
 func benchmarkEuclideanByDimension(dimension int, b *testing.B) {
 	v1 := generateRandomVector(dimension)
 	v2 := generateRandomVector(dimension)
-	
+
 	b.ResetTimer()
 	b.ReportAllocs()
-	
+
 	for i := 0; i < b.N; i++ {
 		_ = ops.EuclideanDistance(v1, v2)
 	}
@@ -200,10 +200,10 @@ func BenchmarkEuclideanDistance_1536D(b *testing.B) {
 
 func BenchmarkVectorPool(b *testing.B) {
 	pool := NewVectorPool(benchmarkDimension, 100)
-	
+
 	b.ResetTimer()
 	b.ReportAllocs()
-	
+
 	for i := 0; i < b.N; i++ {
 		v := pool.Get()
 		// Simulate some work
@@ -215,7 +215,7 @@ func BenchmarkVectorPool(b *testing.B) {
 func BenchmarkVectorAllocation(b *testing.B) {
 	b.ResetTimer()
 	b.ReportAllocs()
-	
+
 	for i := 0; i < b.N; i++ {
 		v := make(Vector, benchmarkDimension)
 		// Simulate some work
@@ -228,10 +228,10 @@ func BenchmarkVectorAllocation(b *testing.B) {
 
 func BenchmarkConcurrentEuclideanDistance(b *testing.B) {
 	query := generateRandomVector(benchmarkDimension)
-	
+
 	b.ResetTimer()
 	b.ReportAllocs()
-	
+
 	b.RunParallel(func(pb *testing.PB) {
 		localOps := NewVectorOps()
 		for pb.Next() {
@@ -244,10 +244,10 @@ func BenchmarkConcurrentEuclideanDistance(b *testing.B) {
 
 func BenchmarkConcurrentCosineDistance(b *testing.B) {
 	query := generateRandomVector(benchmarkDimension)
-	
+
 	b.ResetTimer()
 	b.ReportAllocs()
-	
+
 	b.RunParallel(func(pb *testing.PB) {
 		localOps := NewVectorOps()
 		for pb.Next() {
@@ -262,14 +262,14 @@ func BenchmarkConcurrentCosineDistance(b *testing.B) {
 
 func BenchmarkNaiveLinearSearch(b *testing.B) {
 	query := generateRandomVector(benchmarkDimension)
-	
+
 	b.ResetTimer()
 	b.ReportAllocs()
-	
+
 	for i := 0; i < b.N; i++ {
 		bestDistance := float32(1e9)
 		bestIndex := -1
-		
+
 		for j, vec := range benchVectors {
 			dist := ops.EuclideanDistance(query, vec)
 			if dist < bestDistance {
@@ -277,30 +277,30 @@ func BenchmarkNaiveLinearSearch(b *testing.B) {
 				bestIndex = j
 			}
 		}
-		
+
 		_ = bestIndex
 	}
 }
 
 func BenchmarkBatchLinearSearch(b *testing.B) {
 	query := generateRandomVector(benchmarkDimension)
-	
+
 	b.ResetTimer()
 	b.ReportAllocs()
-	
+
 	for i := 0; i < b.N; i++ {
 		distances := ops.BatchDistance(query, benchVectors, EuclideanDistance)
-		
+
 		bestDistance := float32(1e9)
 		bestIndex := -1
-		
+
 		for j, dist := range distances {
 			if dist < bestDistance {
 				bestDistance = dist
 				bestIndex = j
 			}
 		}
-		
+
 		_ = bestIndex
 	}
 }
@@ -311,17 +311,17 @@ func BenchmarkSparseVector(b *testing.B) {
 	// Create vectors with mostly zeros (sparse)
 	v1 := make(Vector, benchmarkDimension)
 	v2 := make(Vector, benchmarkDimension)
-	
+
 	// Only 10% of elements are non-zero
 	for i := 0; i < benchmarkDimension/10; i++ {
 		idx := rand.Intn(benchmarkDimension)
 		v1[idx] = rand.Float32()
 		v2[idx] = rand.Float32()
 	}
-	
+
 	b.ResetTimer()
 	b.ReportAllocs()
-	
+
 	for i := 0; i < b.N; i++ {
 		_ = ops.EuclideanDistance(v1, v2)
 	}
@@ -330,13 +330,13 @@ func BenchmarkSparseVector(b *testing.B) {
 func BenchmarkNormalizedVectors(b *testing.B) {
 	v1 := generateRandomVector(benchmarkDimension)
 	v2 := generateRandomVector(benchmarkDimension)
-	
+
 	ops.Normalize(v1)
 	ops.Normalize(v2)
-	
+
 	b.ResetTimer()
 	b.ReportAllocs()
-	
+
 	for i := 0; i < b.N; i++ {
 		_ = ops.DotProduct(v1, v2) // For normalized vectors, dot product = cosine similarity
 	}
@@ -347,7 +347,7 @@ func BenchmarkCPUFeatures(b *testing.B) {
 	b.Log("CPU Features:")
 	b.Log("AVX2:", ops.useAVX2)
 	b.Log("AVX512:", ops.useAVX512)
-	
+
 	// This benchmark doesn't do work, just reports features
 	for i := 0; i < b.N; i++ {
 		// Minimal work to satisfy benchmark

@@ -52,16 +52,16 @@ func (r *SearchResults) Pop() interface{} {
 type VectorIndex interface {
 	// Add inserts a vector with given ID into the index
 	Add(id uint64, vec vector.Vector) error
-	
+
 	// Search finds the k nearest neighbors to the query vector
 	Search(query vector.Vector, k int) (SearchResults, error)
-	
+
 	// Remove deletes a vector from the index
 	Remove(id uint64) error
-	
+
 	// Size returns the number of vectors in the index
 	Size() int
-	
+
 	// Build optimizes the index structure (if applicable)
 	Build() error
 }
@@ -94,11 +94,11 @@ func NewFlatIndex(config IndexConfig) *FlatIndex {
 func (f *FlatIndex) Add(id uint64, vec vector.Vector) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	
+
 	// Store a copy of the vector to avoid external modifications
 	vecCopy := make(vector.Vector, len(vec))
 	copy(vecCopy, vec)
-	
+
 	f.vectors[id] = vecCopy
 	return nil
 }
@@ -108,20 +108,20 @@ func (f *FlatIndex) Search(query vector.Vector, k int) (SearchResults, error) {
 	if k <= 0 {
 		return nil, ErrInvalidK
 	}
-	
+
 	f.mu.RLock()
 	defer f.mu.RUnlock()
-	
+
 	if len(f.vectors) == 0 {
 		return nil, ErrEmptyIndex
 	}
-	
+
 	// Use a max-heap to maintain top-k results efficiently
 	results := make(SearchResults, 0, k)
-	
+
 	for id, vec := range f.vectors {
 		distance := f.computeDistance(query, vec)
-		
+
 		if len(results) < k {
 			// Heap not full, just add
 			heap.Push(&results, SearchResult{ID: id, Distance: distance})
@@ -131,13 +131,13 @@ func (f *FlatIndex) Search(query vector.Vector, k int) (SearchResults, error) {
 			heap.Fix(&results, 0)
 		}
 	}
-	
+
 	// Convert max-heap to sorted slice (best results first)
 	sortedResults := make(SearchResults, len(results))
 	for i := len(results) - 1; i >= 0; i-- {
 		sortedResults[i] = heap.Pop(&results).(SearchResult)
 	}
-	
+
 	return sortedResults, nil
 }
 
@@ -145,7 +145,7 @@ func (f *FlatIndex) Search(query vector.Vector, k int) (SearchResults, error) {
 func (f *FlatIndex) Remove(id uint64) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	
+
 	delete(f.vectors, id)
 	return nil
 }
@@ -183,7 +183,7 @@ func (f *FlatIndex) manhattanDistance(a, b vector.Vector) float32 {
 	if len(a) != len(b) {
 		panic("vectors must have the same dimension")
 	}
-	
+
 	var sum float32
 	for i := 0; i < len(a); i++ {
 		diff := a[i] - b[i]
@@ -200,9 +200,9 @@ func (f *FlatIndex) BatchSearch(queries []vector.Vector, k int) ([]SearchResults
 	if k <= 0 {
 		return nil, ErrInvalidK
 	}
-	
+
 	results := make([]SearchResults, len(queries))
-	
+
 	// Use goroutines for concurrent search
 	var wg sync.WaitGroup
 	for i, query := range queries {
@@ -217,7 +217,7 @@ func (f *FlatIndex) BatchSearch(queries []vector.Vector, k int) ([]SearchResults
 			}
 		}(i, query)
 	}
-	
+
 	wg.Wait()
 	return results, nil
 }
@@ -226,12 +226,12 @@ func (f *FlatIndex) BatchSearch(queries []vector.Vector, k int) ([]SearchResults
 func (f *FlatIndex) GetVector(id uint64) (vector.Vector, bool) {
 	f.mu.RLock()
 	defer f.mu.RUnlock()
-	
+
 	vec, exists := f.vectors[id]
 	if !exists {
 		return nil, false
 	}
-	
+
 	// Return a copy to prevent external modification
 	result := make(vector.Vector, len(vec))
 	copy(result, vec)
@@ -249,21 +249,21 @@ type IndexStats struct {
 func (f *FlatIndex) Stats() IndexStats {
 	f.mu.RLock()
 	defer f.mu.RUnlock()
-	
+
 	var dimension int
 	var memoryUsage int64
-	
+
 	if len(f.vectors) > 0 {
 		// Get dimension from first vector
 		for _, vec := range f.vectors {
 			dimension = len(vec)
 			break
 		}
-		
+
 		// Approximate memory usage
 		memoryUsage = int64(len(f.vectors)) * (8 + int64(dimension)*4) // 8 bytes for ID, 4 bytes per float32
 	}
-	
+
 	return IndexStats{
 		VectorCount: len(f.vectors),
 		Dimension:   dimension,
@@ -275,7 +275,7 @@ func (f *FlatIndex) Stats() IndexStats {
 func (f *FlatIndex) Clear() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	
+
 	f.vectors = make(map[uint64]vector.Vector)
 }
 
@@ -291,12 +291,12 @@ type Iterator struct {
 func (f *FlatIndex) NewIterator() *Iterator {
 	f.mu.RLock()
 	defer f.mu.RUnlock()
-	
+
 	ids := make([]uint64, 0, len(f.vectors))
 	for id := range f.vectors {
 		ids = append(ids, id)
 	}
-	
+
 	return &Iterator{
 		index: f,
 		ids:   ids,
@@ -308,20 +308,20 @@ func (f *FlatIndex) NewIterator() *Iterator {
 func (it *Iterator) Next() (uint64, vector.Vector, bool) {
 	it.mu.Lock()
 	defer it.mu.Unlock()
-	
+
 	if it.pos >= len(it.ids) {
 		return 0, nil, false
 	}
-	
+
 	id := it.ids[it.pos]
 	it.pos++
-	
+
 	vec, exists := it.index.GetVector(id)
 	if !exists {
 		// Vector was deleted during iteration, skip
 		return it.Next()
 	}
-	
+
 	return id, vec, true
 }
 

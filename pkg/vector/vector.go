@@ -262,7 +262,7 @@ func VectorFromBytes(data []byte, dimension int) Vector {
 	if len(data) != dimension*4 {
 		panic("invalid byte slice length for vector dimension")
 	}
-	
+
 	return *(*Vector)(unsafe.Pointer(&struct {
 		data unsafe.Pointer
 		len  int

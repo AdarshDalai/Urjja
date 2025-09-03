@@ -12,13 +12,13 @@ func TestVectorOpsCreation(t *testing.T) {
 	if ops == nil {
 		t.Fatal("NewVectorOps returned nil")
 	}
-	
+
 	t.Logf("CPU Features - AVX2: %v, AVX512: %v", ops.useAVX2, ops.useAVX512)
 }
 
 func TestEuclideanDistance(t *testing.T) {
 	ops := NewVectorOps()
-	
+
 	testCases := []struct {
 		name     string
 		a, b     Vector
@@ -49,14 +49,14 @@ func TestEuclideanDistance(t *testing.T) {
 			expected: float32(math.Sqrt(20)),
 		},
 	}
-	
+
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			result := ops.EuclideanDistance(tc.a, tc.b)
 			if math.Abs(float64(result-tc.expected)) > epsilon {
 				t.Errorf("Expected %f, got %f", tc.expected, result)
 			}
-			
+
 			// Test that pure Go implementation gives same result
 			purResult := euclideanDistancePure(tc.a, tc.b)
 			if math.Abs(float64(result-purResult)) > epsilon {
@@ -68,7 +68,7 @@ func TestEuclideanDistance(t *testing.T) {
 
 func TestCosineDistance(t *testing.T) {
 	ops := NewVectorOps()
-	
+
 	testCases := []struct {
 		name     string
 		a, b     Vector
@@ -99,14 +99,14 @@ func TestCosineDistance(t *testing.T) {
 			expected: 0, // Same direction, cosine similarity = 1
 		},
 	}
-	
+
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			result := ops.CosineDistance(tc.a, tc.b)
 			if math.Abs(float64(result-tc.expected)) > epsilon {
 				t.Errorf("Expected %f, got %f", tc.expected, result)
 			}
-			
+
 			// Test that pure Go implementation gives same result
 			pureResult := cosineDistancePure(tc.a, tc.b)
 			if math.Abs(float64(result-pureResult)) > epsilon {
@@ -118,7 +118,7 @@ func TestCosineDistance(t *testing.T) {
 
 func TestDotProduct(t *testing.T) {
 	ops := NewVectorOps()
-	
+
 	testCases := []struct {
 		name     string
 		a, b     Vector
@@ -143,14 +143,14 @@ func TestDotProduct(t *testing.T) {
 			expected: 0,
 		},
 	}
-	
+
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			result := ops.DotProduct(tc.a, tc.b)
 			if math.Abs(float64(result-tc.expected)) > epsilon {
 				t.Errorf("Expected %f, got %f", tc.expected, result)
 			}
-			
+
 			// Test that pure Go implementation gives same result
 			pureResult := dotProductPure(tc.a, tc.b)
 			if math.Abs(float64(result-pureResult)) > epsilon {
@@ -162,7 +162,7 @@ func TestDotProduct(t *testing.T) {
 
 func TestNormalize(t *testing.T) {
 	ops := NewVectorOps()
-	
+
 	testCases := []struct {
 		name     string
 		input    Vector
@@ -184,7 +184,7 @@ func TestNormalize(t *testing.T) {
 			expected: Vector{1.0 / float32(math.Sqrt(3)), 1.0 / float32(math.Sqrt(3)), 1.0 / float32(math.Sqrt(3))},
 		},
 	}
-	
+
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			// Create copies for both SIMD and pure Go tests
@@ -192,24 +192,24 @@ func TestNormalize(t *testing.T) {
 			pureInput := make(Vector, len(tc.input))
 			copy(simdInput, tc.input)
 			copy(pureInput, tc.input)
-			
+
 			ops.Normalize(simdInput)
 			normalizePure(pureInput)
-			
+
 			// Check SIMD result
 			for i, expected := range tc.expected {
 				if math.Abs(float64(simdInput[i]-expected)) > epsilon {
 					t.Errorf("SIMD: Element %d: expected %f, got %f", i, expected, simdInput[i])
 				}
 			}
-			
+
 			// Check that SIMD and pure Go give same results
 			for i := range simdInput {
 				if math.Abs(float64(simdInput[i]-pureInput[i])) > epsilon {
 					t.Errorf("Element %d: SIMD result %f differs from pure Go result %f", i, simdInput[i], pureInput[i])
 				}
 			}
-			
+
 			// Check that the vector is actually normalized (L2 norm ≈ 1)
 			norm := ops.DotProduct(simdInput, simdInput)
 			expectedNorm := float32(1.0)
@@ -222,13 +222,13 @@ func TestNormalize(t *testing.T) {
 
 func TestZeroVectorNormalization(t *testing.T) {
 	ops := NewVectorOps()
-	
+
 	zeroVector := Vector{0, 0, 0}
 	originalZero := make(Vector, len(zeroVector))
 	copy(originalZero, zeroVector)
-	
+
 	ops.Normalize(zeroVector)
-	
+
 	// Zero vector should remain zero after normalization
 	for i, val := range zeroVector {
 		if val != 0 {
@@ -239,36 +239,36 @@ func TestZeroVectorNormalization(t *testing.T) {
 
 func TestBatchDistance(t *testing.T) {
 	ops := NewVectorOps()
-	
+
 	query := Vector{1, 0}
 	vectors := []Vector{
-		{1, 0}, // Same as query
-		{0, 1}, // Orthogonal
+		{1, 0},  // Same as query
+		{0, 1},  // Orthogonal
 		{-1, 0}, // Opposite
-		{2, 0}, // Scaled same direction
+		{2, 0},  // Scaled same direction
 	}
-	
+
 	euclideanResults := ops.BatchDistance(query, vectors, EuclideanDistance)
 	cosineResults := ops.BatchDistance(query, vectors, CosineDistance)
 	dotResults := ops.BatchDistance(query, vectors, DotProductDistance)
-	
+
 	// Check expected results
 	expectedEuclidean := []float32{0, float32(math.Sqrt(2)), 2, 1}
 	expectedCosine := []float32{0, 1, 2, 0}
 	expectedDot := []float32{-1, 0, 1, -2} // Negative dot product for distance
-	
+
 	for i, expected := range expectedEuclidean {
 		if math.Abs(float64(euclideanResults[i]-expected)) > epsilon {
 			t.Errorf("Euclidean[%d]: expected %f, got %f", i, expected, euclideanResults[i])
 		}
 	}
-	
+
 	for i, expected := range expectedCosine {
 		if math.Abs(float64(cosineResults[i]-expected)) > epsilon {
 			t.Errorf("Cosine[%d]: expected %f, got %f", i, expected, cosineResults[i])
 		}
 	}
-	
+
 	for i, expected := range expectedDot {
 		if math.Abs(float64(dotResults[i]-expected)) > epsilon {
 			t.Errorf("DotProduct[%d]: expected %f, got %f", i, expected, dotResults[i])
@@ -279,9 +279,9 @@ func TestBatchDistance(t *testing.T) {
 func TestVectorPool(t *testing.T) {
 	dimension := 100
 	poolSize := 5
-	
+
 	pool := NewVectorPool(dimension, poolSize)
-	
+
 	// Get vectors from pool
 	vectors := make([]Vector, poolSize+2) // Get more than pool size
 	for i := range vectors {
@@ -290,17 +290,17 @@ func TestVectorPool(t *testing.T) {
 			t.Errorf("Got vector with wrong dimension: %d, expected %d", len(vectors[i]), dimension)
 		}
 	}
-	
+
 	// Modify vectors to ensure they're different instances
 	for i, v := range vectors {
 		v[0] = float32(i)
 	}
-	
+
 	// Put vectors back
 	for _, v := range vectors {
 		pool.Put(v)
 	}
-	
+
 	// Get vectors again - they should be cleared
 	for i := 0; i < poolSize; i++ {
 		v := pool.Get()
@@ -313,10 +313,10 @@ func TestVectorPool(t *testing.T) {
 
 func TestDimensionMismatch(t *testing.T) {
 	ops := NewVectorOps()
-	
+
 	a := Vector{1, 2, 3}
 	b := Vector{1, 2}
-	
+
 	// These should panic due to dimension mismatch
 	testPanic := func(name string, fn func()) {
 		defer func() {
@@ -326,7 +326,7 @@ func TestDimensionMismatch(t *testing.T) {
 		}()
 		fn()
 	}
-	
+
 	testPanic("EuclideanDistance", func() { ops.EuclideanDistance(a, b) })
 	testPanic("CosineDistance", func() { ops.CosineDistance(a, b) })
 	testPanic("DotProduct", func() { ops.DotProduct(a, b) })
@@ -334,36 +334,36 @@ func TestDimensionMismatch(t *testing.T) {
 
 func TestLargeVectors(t *testing.T) {
 	ops := NewVectorOps()
-	
+
 	// Test with vectors larger than SIMD register width
 	dimension := 1000
 	a := make(Vector, dimension)
 	b := make(Vector, dimension)
-	
+
 	// Initialize with known pattern
 	for i := range a {
 		a[i] = float32(i % 10)
 		b[i] = float32((i + 1) % 10)
 	}
-	
+
 	// Test that SIMD and pure Go give same results
 	simdEuclidean := ops.EuclideanDistance(a, b)
 	pureEuclidean := euclideanDistancePure(a, b)
-	
+
 	if math.Abs(float64(simdEuclidean-pureEuclidean)) > epsilon {
 		t.Errorf("Large vector Euclidean distance: SIMD %f vs Pure %f", simdEuclidean, pureEuclidean)
 	}
-	
+
 	simdCosine := ops.CosineDistance(a, b)
 	pureCosine := cosineDistancePure(a, b)
-	
+
 	if math.Abs(float64(simdCosine-pureCosine)) > epsilon {
 		t.Errorf("Large vector cosine distance: SIMD %f vs Pure %f", simdCosine, pureCosine)
 	}
-	
+
 	simdDot := ops.DotProduct(a, b)
 	pureDot := dotProductPure(a, b)
-	
+
 	if math.Abs(float64(simdDot-pureDot)) > epsilon {
 		t.Errorf("Large vector dot product: SIMD %f vs Pure %f", simdDot, pureDot)
 	}
@@ -378,14 +378,14 @@ func TestVectorFromBytes(t *testing.T) {
 		0x00, 0x00, 0x40, 0x40, // 3.0
 		0x00, 0x00, 0x80, 0x40, // 4.0
 	}
-	
+
 	v := VectorFromBytes(data, dimension)
 	expected := Vector{1.0, 2.0, 3.0, 4.0}
-	
+
 	if len(v) != dimension {
 		t.Errorf("Wrong vector dimension: got %d, expected %d", len(v), dimension)
 	}
-	
+
 	for i, exp := range expected {
 		if math.Abs(float64(v[i]-exp)) > epsilon {
 			t.Errorf("Element %d: got %f, expected %f", i, v[i], exp)
@@ -396,17 +396,17 @@ func TestVectorFromBytes(t *testing.T) {
 func TestUnsafeVectorView(t *testing.T) {
 	data := []float32{1.0, 2.0, 3.0, 4.0}
 	v := UnsafeVectorView(data)
-	
+
 	if len(v) != len(data) {
 		t.Errorf("Vector view has wrong length: got %d, expected %d", len(v), len(data))
 	}
-	
+
 	// Modify original data and check if view reflects the change
 	data[0] = 99.0
 	if v[0] != 99.0 {
 		t.Errorf("Vector view not reflecting changes to original data")
 	}
-	
+
 	// Modify view and check if original data changes
 	v[1] = 88.0
 	if data[1] != 88.0 {

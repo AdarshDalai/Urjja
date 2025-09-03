@@ -36,11 +36,11 @@ func DefaultHNSWConfig() HNSWConfig {
 
 // HNSWNode represents a node in the HNSW graph.
 type HNSWNode struct {
-	ID       uint64
-	Vector   vector.Vector
-	Level    int
-	Layers   [][]uint64 // connections at each layer
-	mu       sync.RWMutex
+	ID     uint64
+	Vector vector.Vector
+	Level  int
+	Layers [][]uint64 // connections at each layer
+	mu     sync.RWMutex
 }
 
 // NewHNSWNode creates a new HNSW node.
@@ -52,11 +52,11 @@ func NewHNSWNode(id uint64, vec vector.Vector, level int) *HNSWNode {
 		Layers: make([][]uint64, level+1),
 	}
 	copy(node.Vector, vec)
-	
+
 	for i := range node.Layers {
 		node.Layers[i] = make([]uint64, 0)
 	}
-	
+
 	return node
 }
 
@@ -64,21 +64,21 @@ func NewHNSWNode(id uint64, vec vector.Vector, level int) *HNSWNode {
 func (n *HNSWNode) AddConnection(targetID uint64, layer int, maxConnections int) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	
+
 	if layer >= len(n.Layers) {
 		return
 	}
-	
+
 	// Check if connection already exists
 	for _, existingID := range n.Layers[layer] {
 		if existingID == targetID {
 			return
 		}
 	}
-	
+
 	// Add connection
 	n.Layers[layer] = append(n.Layers[layer], targetID)
-	
+
 	// Prune connections if exceeding maximum
 	if len(n.Layers[layer]) > maxConnections {
 		n.Layers[layer] = n.Layers[layer][:maxConnections]
@@ -89,11 +89,11 @@ func (n *HNSWNode) AddConnection(targetID uint64, layer int, maxConnections int)
 func (n *HNSWNode) GetConnections(layer int) []uint64 {
 	n.mu.RLock()
 	defer n.mu.RUnlock()
-	
+
 	if layer >= len(n.Layers) {
 		return nil
 	}
-	
+
 	// Return a copy to prevent external modification
 	result := make([]uint64, len(n.Layers[layer]))
 	copy(result, n.Layers[layer])
@@ -104,11 +104,11 @@ func (n *HNSWNode) GetConnections(layer int) []uint64 {
 func (n *HNSWNode) RemoveConnection(targetID uint64, layer int) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	
+
 	if layer >= len(n.Layers) {
 		return
 	}
-	
+
 	for i, id := range n.Layers[layer] {
 		if id == targetID {
 			n.Layers[layer] = append(n.Layers[layer][:i], n.Layers[layer][i+1:]...)
@@ -119,22 +119,24 @@ func (n *HNSWNode) RemoveConnection(targetID uint64, layer int) {
 
 // HNSWIndex implements the Hierarchical Navigable Small World algorithm.
 type HNSWIndex struct {
-	config      HNSWConfig
-	nodes       map[uint64]*HNSWNode
-	entryPoint  uint64
-	ops         *vector.VectorOps
-	rand        *rand.Rand
-	mu          sync.RWMutex
-	nodeCounter uint64
+	config        HNSWConfig
+	nodes         map[uint64]*HNSWNode
+	entryPoint    uint64
+	hasEntryPoint bool // Flag to track if entryPoint is valid
+	ops           *vector.VectorOps
+	rand          *rand.Rand
+	mu            sync.RWMutex
+	nodeCounter   uint64
 }
 
 // NewHNSWIndex creates a new HNSW index.
 func NewHNSWIndex(config HNSWConfig) *HNSWIndex {
 	return &HNSWIndex{
-		config: config,
-		nodes:  make(map[uint64]*HNSWNode),
-		ops:    vector.NewVectorOps(),
-		rand:   rand.New(rand.NewSource(config.Seed)),
+		config:        config,
+		nodes:         make(map[uint64]*HNSWNode),
+		hasEntryPoint: false, // Initialize as false
+		ops:           vector.NewVectorOps(),
+		rand:          rand.New(rand.NewSource(config.Seed)),
 	}
 }
 
@@ -148,68 +150,72 @@ func (h *HNSWIndex) generateLevel() int {
 func (h *HNSWIndex) Add(id uint64, vec vector.Vector) error {
 	level := h.generateLevel()
 	node := NewHNSWNode(id, vec, level)
-	
+
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	
+
 	h.nodes[id] = node
 	h.nodeCounter++
-	
-	// If this is the first node or it has a higher level than entry point
-	if h.entryPoint == 0 {
+
+	// If this is the first node, set as entry point and return
+	if !h.hasEntryPoint {
 		h.entryPoint = id
+		h.hasEntryPoint = true
 		return nil
 	}
-	
+
 	entryNode := h.nodes[h.entryPoint]
-	if level > entryNode.Level {
-		h.entryPoint = id
-	}
-	
+	// We'll update the entry point after building connections if this level is higher
+
 	// Search for closest points starting from the entry point
 	currentClosest := h.entryPoint
-	
+
 	// Search from top level down to level + 1
 	for lc := entryNode.Level; lc > level; lc-- {
 		currentClosest = h.searchLayer(vec, currentClosest, 1, lc)[0].ID
 	}
-	
+
 	// Search and connect for each layer from level down to 0
 	for lc := min(level, entryNode.Level); lc >= 0; lc-- {
 		efConstruction := h.config.EfConstruction
 		if lc == 0 {
 			efConstruction = max(efConstruction, h.config.MaxM0)
 		}
-		
+
 		candidates := h.searchLayer(vec, currentClosest, efConstruction, lc)
-		
+
 		// Select neighbors to connect to
 		maxConn := h.config.MaxM
 		if lc == 0 {
 			maxConn = h.config.MaxM0
 		}
-		
+
 		selectedNeighbors := h.selectNeighbors(candidates, h.config.M, vec)
-		
+
 		// Add bidirectional connections
 		for _, neighbor := range selectedNeighbors {
 			node.AddConnection(neighbor.ID, lc, maxConn)
 			neighborNode := h.nodes[neighbor.ID]
 			if neighborNode != nil {
 				neighborNode.AddConnection(id, lc, maxConn)
-				
+
 				// Prune connections if necessary
 				if len(neighborNode.GetConnections(lc)) > maxConn {
 					h.pruneConnections(neighborNode, lc, maxConn, vec)
 				}
 			}
 		}
-		
+
 		if len(candidates) > 0 {
 			currentClosest = candidates[0].ID
 		}
 	}
-	
+
+	// Update entry point if this node has a higher level (after connections are built)
+	if level > entryNode.Level {
+		h.entryPoint = id
+	}
+
 	return nil
 }
 
@@ -217,77 +223,115 @@ func (h *HNSWIndex) Add(id uint64, vec vector.Vector) error {
 func (h *HNSWIndex) searchLayer(query vector.Vector, entryPoint uint64, ef int, layer int) SearchResults {
 	visited := make(map[uint64]bool)
 	candidates := make(SearchResults, 0)
-	dynamic := make(SearchResults, 0)
-	
+	w := make(SearchResults, 0) // Dynamic list for expansion
+
 	// Initialize with entry point
 	if entryNode, exists := h.nodes[entryPoint]; exists {
 		distance := h.computeDistance(query, entryNode.Vector)
 		result := SearchResult{ID: entryPoint, Distance: distance}
 		candidates = append(candidates, result)
-		dynamic = append(dynamic, result)
+		w = append(w, result)
 		visited[entryPoint] = true
 	}
-	
-	for len(dynamic) > 0 {
-		// Get closest unvisited candidate
-		sort.Sort(candidates)
-		current := dynamic[0]
-		dynamic = dynamic[1:]
-		
-		// Check if we should continue (current is farther than ef-th candidate)
-		if len(candidates) >= ef && current.Distance > candidates[ef-1].Distance {
+
+	for len(w) > 0 {
+		// Find closest candidate in w
+		minIdx := 0
+		for i := 1; i < len(w); i++ {
+			if w[i].Distance < w[minIdx].Distance {
+				minIdx = i
+			}
+		}
+
+		current := w[minIdx]
+		// Remove current from w
+		w = append(w[:minIdx], w[minIdx+1:]...)
+
+		// Get the farthest candidate distance
+		var farthestDist float32 = -1
+		if len(candidates) >= ef {
+			// Find farthest in candidates
+			for _, c := range candidates {
+				if c.Distance > farthestDist {
+					farthestDist = c.Distance
+				}
+			}
+		}
+
+		// Check if we should continue
+		if len(candidates) >= ef && current.Distance > farthestDist {
 			break
 		}
-		
+
 		// Examine neighbors
 		currentNode := h.nodes[current.ID]
 		if currentNode == nil {
 			continue
 		}
-		
+
 		connections := currentNode.GetConnections(layer)
 		for _, neighborID := range connections {
 			if visited[neighborID] {
 				continue
 			}
 			visited[neighborID] = true
-			
+
 			neighborNode := h.nodes[neighborID]
 			if neighborNode == nil {
 				continue
 			}
-			
+
 			distance := h.computeDistance(query, neighborNode.Vector)
 			neighbor := SearchResult{ID: neighborID, Distance: distance}
-			
+
+			// Update farthest distance in candidates
+			if len(candidates) >= ef {
+				farthestDist = -1
+				for _, c := range candidates {
+					if c.Distance > farthestDist {
+						farthestDist = c.Distance
+					}
+				}
+			}
+
 			// Add to candidates if better than worst or we don't have ef candidates yet
-			if len(candidates) < ef {
+			if len(candidates) < ef || distance < farthestDist {
 				candidates = append(candidates, neighbor)
-				dynamic = append(dynamic, neighbor)
-			} else if distance < candidates[len(candidates)-1].Distance {
-				candidates[len(candidates)-1] = neighbor
-				dynamic = append(dynamic, neighbor)
+				w = append(w, neighbor)
+
+				// If we have too many candidates, remove the farthest one
+				if len(candidates) > ef {
+					farthestIdx := 0
+					for i := 1; i < len(candidates); i++ {
+						if candidates[i].Distance > candidates[farthestIdx].Distance {
+							farthestIdx = i
+						}
+					}
+					candidates = append(candidates[:farthestIdx], candidates[farthestIdx+1:]...)
+				}
 			}
 		}
-		
-		// Keep candidates sorted and limited to ef
-		sort.Sort(candidates)
-		if len(candidates) > ef {
-			candidates = candidates[:ef]
-		}
 	}
-	
+
+	// Sort results by distance (ascending)
+	sort.Slice(candidates, func(i, j int) bool {
+		return candidates[i].Distance < candidates[j].Distance
+	})
+
 	return candidates
 }
 
 // selectNeighbors selects the best neighbors using a simple heuristic.
 func (h *HNSWIndex) selectNeighbors(candidates SearchResults, m int, query vector.Vector) SearchResults {
-	sort.Sort(candidates)
-	
+	// Sort by distance (ascending - closest first)
+	sort.Slice(candidates, func(i, j int) bool {
+		return candidates[i].Distance < candidates[j].Distance
+	})
+
 	if len(candidates) <= m {
 		return candidates
 	}
-	
+
 	// Simple selection: take the m closest candidates
 	return candidates[:m]
 }
@@ -298,7 +342,7 @@ func (h *HNSWIndex) pruneConnections(node *HNSWNode, layer, maxConn int, query v
 	if len(connections) <= maxConn {
 		return
 	}
-	
+
 	// Calculate distances to all connected nodes
 	candidates := make(SearchResults, 0, len(connections))
 	for _, connID := range connections {
@@ -307,10 +351,10 @@ func (h *HNSWIndex) pruneConnections(node *HNSWNode, layer, maxConn int, query v
 			candidates = append(candidates, SearchResult{ID: connID, Distance: distance})
 		}
 	}
-	
+
 	// Select best connections
 	selected := h.selectNeighbors(candidates, maxConn, node.Vector)
-	
+
 	// Update connections
 	node.mu.Lock()
 	if layer < len(node.Layers) {
@@ -327,23 +371,23 @@ func (h *HNSWIndex) Search(query vector.Vector, k int) (SearchResults, error) {
 	if k <= 0 {
 		return nil, ErrInvalidK
 	}
-	
+
 	h.mu.RLock()
 	defer h.mu.RUnlock()
-	
+
 	if len(h.nodes) == 0 {
 		return nil, ErrEmptyIndex
 	}
-	
-	if h.entryPoint == 0 {
+
+	if !h.hasEntryPoint {
 		return nil, ErrIndexNotBuilt
 	}
-	
+
 	entryNode := h.nodes[h.entryPoint]
 	if entryNode == nil {
 		return nil, ErrIndexNotBuilt
 	}
-	
+
 	// Search from top level down to level 1
 	currentClosest := h.entryPoint
 	for lc := entryNode.Level; lc > 0; lc-- {
@@ -352,16 +396,21 @@ func (h *HNSWIndex) Search(query vector.Vector, k int) (SearchResults, error) {
 			currentClosest = closest[0].ID
 		}
 	}
-	
+
 	// Search level 0 with ef = max(k, efConstruction)
 	ef := max(k, h.config.EfConstruction)
 	candidates := h.searchLayer(query, currentClosest, ef, 0)
-	
+
+	// Sort results by distance (ascending) and return top k
+	sort.Slice(candidates, func(i, j int) bool {
+		return candidates[i].Distance < candidates[j].Distance
+	})
+
 	// Return top k results
 	if len(candidates) > k {
 		candidates = candidates[:k]
 	}
-	
+
 	return candidates, nil
 }
 
@@ -369,12 +418,12 @@ func (h *HNSWIndex) Search(query vector.Vector, k int) (SearchResults, error) {
 func (h *HNSWIndex) Remove(id uint64) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	
+
 	node, exists := h.nodes[id]
 	if !exists {
 		return nil // Already deleted
 	}
-	
+
 	// Remove all connections to this node
 	for layer := 0; layer <= node.Level; layer++ {
 		connections := node.GetConnections(layer)
@@ -384,12 +433,12 @@ func (h *HNSWIndex) Remove(id uint64) error {
 			}
 		}
 	}
-	
+
 	// If this was the entry point, find a new one
 	if h.entryPoint == id {
 		h.entryPoint = 0
 		maxLevel := -1
-		
+
 		for nodeID, n := range h.nodes {
 			if nodeID != id && n.Level > maxLevel {
 				maxLevel = n.Level
@@ -397,7 +446,7 @@ func (h *HNSWIndex) Remove(id uint64) error {
 			}
 		}
 	}
-	
+
 	delete(h.nodes, id)
 	return nil
 }
@@ -428,34 +477,44 @@ func (h *HNSWIndex) computeDistance(a, b vector.Vector) float32 {
 	}
 }
 
+// debugDistanceCheck verifies exact match detection for debugging
+func (h *HNSWIndex) debugDistanceCheck(query vector.Vector, candidateID uint64, expectedDistance float32) {
+	if node, exists := h.nodes[candidateID]; exists {
+		calculated := h.computeDistance(query, node.Vector)
+		if math.Abs(float64(calculated-expectedDistance)) > 1e-6 {
+			// This would be logged in a real debug scenario
+		}
+	}
+}
+
 // Stats returns statistics about the HNSW index.
 func (h *HNSWIndex) Stats() HNSWStats {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
-	
+
 	stats := HNSWStats{
 		VectorCount: len(h.nodes),
 		EntryPoint:  h.entryPoint,
 		LevelStats:  make(map[int]int),
 	}
-	
+
 	var totalConnections int64
 	var maxLevel int
-	
+
 	for _, node := range h.nodes {
 		if node.Level > maxLevel {
 			maxLevel = node.Level
 		}
 		stats.LevelStats[node.Level]++
-		
+
 		for layer := 0; layer <= node.Level; layer++ {
 			totalConnections += int64(len(node.GetConnections(layer)))
 		}
 	}
-	
+
 	stats.MaxLevel = maxLevel
 	stats.AvgConnections = float64(totalConnections) / float64(len(h.nodes))
-	
+
 	return stats
 }
 
