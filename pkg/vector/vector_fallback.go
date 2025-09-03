@@ -1,5 +1,5 @@
-//go:build !amd64 || !cgo
-// +build !amd64 !cgo
+//go:build !amd64 && !arm64
+// +build !amd64,!arm64
 
 package vector
 
@@ -11,6 +11,10 @@ func hasAVX2() bool {
 
 func hasAVX512() bool {
 	return false
+}
+
+func hasNEON() bool {
+	return false  // Only true on ARM64
 }
 
 func euclideanDistanceAVX2(a, b Vector) float32 {

@@ -13,7 +13,7 @@ func TestVectorOpsCreation(t *testing.T) {
 		t.Fatal("NewVectorOps returned nil")
 	}
 
-	t.Logf("CPU Features - AVX2: %v, AVX512: %v", ops.useAVX2, ops.useAVX512)
+	t.Logf("CPU Features - AVX2: %v, AVX512: %v, NEON: %v", ops.useAVX2, ops.useAVX512, ops.useNEON)
 }
 
 func TestEuclideanDistance(t *testing.T) {

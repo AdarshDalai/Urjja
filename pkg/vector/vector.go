@@ -30,6 +30,7 @@ const (
 type VectorOps struct {
 	useAVX2   bool
 	useAVX512 bool
+	useNEON   bool  // ARM64 NEON support
 }
 
 // NewVectorOps creates a new VectorOps instance with CPU capability detection.
@@ -37,6 +38,7 @@ func NewVectorOps() *VectorOps {
 	return &VectorOps{
 		useAVX2:   hasAVX2(),
 		useAVX512: hasAVX512(),
+		useNEON:   hasNEON(),
 	}
 }
 
@@ -50,6 +52,9 @@ func (vo *VectorOps) EuclideanDistance(a, b Vector) float32 {
 	// Use SIMD optimized version if available
 	if vo.useAVX2 && len(a) >= 8 {
 		return euclideanDistanceAVX2(a, b)
+	}
+	if vo.useNEON && len(a) >= 4 {
+		return euclideanDistanceAVX2(a, b) // ARM64 uses AVX2 function name for compatibility
 	}
 
 	// Fallback to pure Go implementation
@@ -66,6 +71,9 @@ func (vo *VectorOps) CosineDistance(a, b Vector) float32 {
 	if vo.useAVX2 && len(a) >= 8 {
 		return cosineDistanceAVX2(a, b)
 	}
+	if vo.useNEON && len(a) >= 4 {
+		return cosineDistanceAVX2(a, b)
+	}
 
 	return cosineDistancePure(a, b)
 }
@@ -80,6 +88,9 @@ func (vo *VectorOps) DotProduct(a, b Vector) float32 {
 	if vo.useAVX2 && len(a) >= 8 {
 		return dotProductAVX2(a, b)
 	}
+	if vo.useNEON && len(a) >= 4 {
+		return dotProductAVX2(a, b)
+	}
 
 	return dotProductPure(a, b)
 }
@@ -88,6 +99,10 @@ func (vo *VectorOps) DotProduct(a, b Vector) float32 {
 // This is essential for cosine similarity calculations.
 func (vo *VectorOps) Normalize(v Vector) {
 	if vo.useAVX2 && len(v) >= 8 {
+		normalizeAVX2(v)
+		return
+	}
+	if vo.useNEON && len(v) >= 4 {
 		normalizeAVX2(v)
 		return
 	}
@@ -172,35 +187,8 @@ func (vo *VectorOps) BatchDistance(query Vector, vectors []Vector, metric Distan
 	return results
 }
 
-// CPU capability detection functions (runtime detection)
-
-func hasAVX2() bool {
-	// TODO: Implement proper CPUID detection
-	return false // Fallback for now
-}
-
-func hasAVX512() bool {
-	// TODO: Implement proper CPUID detection
-	return false // Fallback for now
-}
-
-// SIMD optimized functions (fallback to pure Go for now)
-
-func euclideanDistanceAVX2(a, b Vector) float32 {
-	return euclideanDistancePure(a, b)
-}
-
-func cosineDistanceAVX2(a, b Vector) float32 {
-	return cosineDistancePure(a, b)
-}
-
-func dotProductAVX2(a, b Vector) float32 {
-	return dotProductPure(a, b)
-}
-
-func normalizeAVX2(v Vector) {
-	normalizePure(v)
-}
+// CPU capability detection and SIMD functions are implemented 
+// in architecture-specific files (vector_amd64.go, vector_fallback.go)
 
 // Utility functions for memory-efficient operations
 
