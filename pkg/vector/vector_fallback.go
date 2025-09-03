@@ -14,7 +14,7 @@ func hasAVX512() bool {
 }
 
 func hasNEON() bool {
-	return false  // Only true on ARM64
+	return false // Only true on ARM64
 }
 
 func euclideanDistanceAVX2(a, b Vector) float32 {

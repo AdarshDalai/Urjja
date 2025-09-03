@@ -10,10 +10,10 @@ func hasAVX2() bool
 func hasAVX512() bool
 
 func hasNEON() bool {
-	return false  // NEON is ARM64 specific
+	return false // NEON is ARM64 specific
 }
 
-// SIMD optimized vector operations  
+// SIMD optimized vector operations
 func euclideanDistanceAVX2(a, b Vector) float32
 func cosineDistanceAVX2(a, b Vector) float32
 func dotProductAVX2(a, b Vector) float32

@@ -5,6 +5,7 @@ package index
 import (
 	"container/heap"
 	"errors"
+	"fmt"
 	"sync"
 
 	"github.com/adarshkumardalai/urjja/pkg/vector"
@@ -15,12 +16,6 @@ var (
 	ErrInvalidK      = errors.New("k must be positive")
 	ErrEmptyIndex    = errors.New("index is empty")
 )
-
-// SearchResult represents a single search result with distance and ID.
-type SearchResult struct {
-	ID       uint64  // Unique identifier for the vector
-	Distance float32 // Distance from query vector
-}
 
 // SearchResults is a slice of search results that can be sorted.
 type SearchResults []SearchResult
@@ -67,10 +62,6 @@ type VectorIndex interface {
 }
 
 // IndexConfig holds configuration for index creation.
-type IndexConfig struct {
-	Distance vector.Distance // Distance metric to use
-	// Additional config fields will be added as we implement more index types
-}
 
 // FlatIndex implements a brute-force linear search index.
 // While O(n) for search, it's useful for small datasets and as a baseline.
@@ -120,7 +111,10 @@ func (f *FlatIndex) Search(query vector.Vector, k int) (SearchResults, error) {
 	results := make(SearchResults, 0, k)
 
 	for id, vec := range f.vectors {
-		distance := f.computeDistance(query, vec)
+		distance, err := f.computeDistance(query, vec)
+		if err != nil {
+			return nil, fmt.Errorf("distance computation failed: %w", err)
+		}
 
 		if len(results) < k {
 			// Heap not full, just add
@@ -163,16 +157,20 @@ func (f *FlatIndex) Build() error {
 }
 
 // computeDistance calculates distance between two vectors using the configured metric.
-func (f *FlatIndex) computeDistance(a, b vector.Vector) float32 {
+func (f *FlatIndex) computeDistance(a, b vector.Vector) (float32, error) {
 	switch f.config.Distance {
 	case vector.EuclideanDistance:
 		return f.ops.EuclideanDistance(a, b)
 	case vector.CosineDistance:
 		return f.ops.CosineDistance(a, b)
 	case vector.DotProductDistance:
-		return -f.ops.DotProduct(a, b) // Negative for minimum distance
+		result, err := f.ops.DotProduct(a, b)
+		if err != nil {
+			return 0, err
+		}
+		return -result, nil // Negative for minimum distance
 	case vector.ManhattanDistance:
-		return f.manhattanDistance(a, b)
+		return f.manhattanDistance(a, b), nil
 	default:
 		return f.ops.EuclideanDistance(a, b) // Default fallback
 	}

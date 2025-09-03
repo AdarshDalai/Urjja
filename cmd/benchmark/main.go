@@ -44,7 +44,11 @@ func runVectorBenchmark() {
 		// Benchmark Euclidean distance
 		start := time.Now()
 		for i := 0; i < iterations; i++ {
-			_ = ops.EuclideanDistance(a, b)
+			result, err := ops.EuclideanDistance(a, b)
+			if err != nil {
+				log.Fatal(err)
+			}
+			_ = result
 		}
 		euclideanTime := time.Since(start)
 		euclideanOps := float64(iterations) / euclideanTime.Seconds()
@@ -52,7 +56,11 @@ func runVectorBenchmark() {
 		// Benchmark Cosine distance
 		start = time.Now()
 		for i := 0; i < iterations; i++ {
-			_ = ops.CosineDistance(a, b)
+			result, err := ops.CosineDistance(a, b)
+			if err != nil {
+				log.Fatal(err)
+			}
+			_ = result
 		}
 		cosineTime := time.Since(start)
 		cosineOps := float64(iterations) / cosineTime.Seconds()
@@ -60,7 +68,11 @@ func runVectorBenchmark() {
 		// Benchmark Dot product
 		start = time.Now()
 		for i := 0; i < iterations; i++ {
-			_ = ops.DotProduct(a, b)
+			result, err := ops.DotProduct(a, b)
+			if err != nil {
+				log.Fatal(err)
+			}
+			_ = result
 		}
 		dotTime := time.Since(start)
 		dotOps := float64(iterations) / dotTime.Seconds()

@@ -282,21 +282,36 @@ func benchmarkVectorOps() {
 		// Benchmark Euclidean distance
 		start := time.Now()
 		for i := 0; i < iterations; i++ {
-			_ = ops.EuclideanDistance(a, b)
+			result, err := ops.EuclideanDistance(a, b)
+			if err != nil {
+				log.Printf("Error in Euclidean distance: %v", err)
+				continue
+			}
+			_ = result
 		}
 		euclideanTime := time.Since(start)
 
 		// Benchmark Cosine distance
 		start = time.Now()
 		for i := 0; i < iterations; i++ {
-			_ = ops.CosineDistance(a, b)
+			result, err := ops.CosineDistance(a, b)
+			if err != nil {
+				log.Printf("Error in Cosine distance: %v", err)
+				continue
+			}
+			_ = result
 		}
 		cosineTime := time.Since(start)
 
 		// Benchmark Dot product
 		start = time.Now()
 		for i := 0; i < iterations; i++ {
-			_ = ops.DotProduct(a, b)
+			result, err := ops.DotProduct(a, b)
+			if err != nil {
+				log.Printf("Error in Dot product: %v", err)
+				continue
+			}
+			_ = result
 		}
 		dotTime := time.Since(start)
 
@@ -392,9 +407,21 @@ func runTests(ops *vector.VectorOps) {
 	a := vector.Vector{1, 2, 3}
 	b := vector.Vector{4, 5, 6}
 
-	euclidean := ops.EuclideanDistance(a, b)
-	cosine := ops.CosineDistance(a, b)
-	dot := ops.DotProduct(a, b)
+	euclidean, err := ops.EuclideanDistance(a, b)
+	if err != nil {
+		log.Printf("Error computing Euclidean distance: %v", err)
+		euclidean = 0
+	}
+	cosine, err := ops.CosineDistance(a, b)
+	if err != nil {
+		log.Printf("Error computing Cosine distance: %v", err)
+		cosine = 0
+	}
+	dot, err := ops.DotProduct(a, b)
+	if err != nil {
+		log.Printf("Error computing Dot product: %v", err)
+		dot = 0
+	}
 
 	fmt.Printf("✅ Vector Operations Test:\n")
 	fmt.Printf("  Vectors: %v, %v\n", a, b)
@@ -404,9 +431,20 @@ func runTests(ops *vector.VectorOps) {
 
 	// Test normalization
 	testVec := vector.Vector{3, 4, 0}
-	originalNorm := ops.DotProduct(testVec, testVec)
-	ops.Normalize(testVec)
-	newNorm := ops.DotProduct(testVec, testVec)
+	originalNorm, err := ops.DotProduct(testVec, testVec)
+	if err != nil {
+		log.Printf("Error computing original norm: %v", err)
+		originalNorm = 0
+	}
+	err = ops.Normalize(testVec)
+	if err != nil {
+		log.Printf("Error normalizing vector: %v", err)
+	}
+	newNorm, err := ops.DotProduct(testVec, testVec)
+	if err != nil {
+		log.Printf("Error computing new norm: %v", err)
+		newNorm = 0
+	}
 
 	fmt.Printf("\n✅ Normalization Test:\n")
 	fmt.Printf("  Original norm²: %.6f\n", originalNorm)

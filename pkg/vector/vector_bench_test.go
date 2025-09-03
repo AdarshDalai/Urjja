@@ -53,7 +53,11 @@ func BenchmarkEuclideanDistance(b *testing.B) {
 	b.ReportAllocs()
 
 	for i := 0; i < b.N; i++ {
-		_ = ops.EuclideanDistance(v1, v2)
+		result, err := ops.EuclideanDistance(v1, v2)
+		if err != nil {
+			b.Fatal(err)
+		}
+		_ = result
 	}
 }
 
@@ -77,7 +81,11 @@ func BenchmarkCosineDistance(b *testing.B) {
 	b.ReportAllocs()
 
 	for i := 0; i < b.N; i++ {
-		_ = ops.CosineDistance(v1, v2)
+		result, err := ops.CosineDistance(v1, v2)
+		if err != nil {
+			b.Fatal(err)
+		}
+		_ = result
 	}
 }
 
@@ -101,7 +109,11 @@ func BenchmarkDotProduct(b *testing.B) {
 	b.ReportAllocs()
 
 	for i := 0; i < b.N; i++ {
-		_ = ops.DotProduct(v1, v2)
+		result, err := ops.DotProduct(v1, v2)
+		if err != nil {
+			b.Fatal(err)
+		}
+		_ = result
 	}
 }
 
@@ -127,7 +139,10 @@ func BenchmarkNormalize(b *testing.B) {
 	b.ReportAllocs()
 
 	for i := 0; i < b.N; i++ {
-		ops.Normalize(vectors[i])
+		err := ops.Normalize(vectors[i])
+		if err != nil {
+			b.Fatal(err)
+		}
 	}
 }
 
@@ -140,7 +155,11 @@ func BenchmarkBatchDistance_Euclidean(b *testing.B) {
 	b.ReportAllocs()
 
 	for i := 0; i < b.N; i++ {
-		_ = ops.BatchDistance(query, benchVectors, EuclideanDistance)
+		result, err := ops.BatchDistance(query, benchVectors, EuclideanDistance)
+		if err != nil {
+			b.Fatal(err)
+		}
+		_ = result
 	}
 }
 
@@ -151,7 +170,11 @@ func BenchmarkBatchDistance_Cosine(b *testing.B) {
 	b.ReportAllocs()
 
 	for i := 0; i < b.N; i++ {
-		_ = ops.BatchDistance(query, benchVectors, CosineDistance)
+		result, err := ops.BatchDistance(query, benchVectors, CosineDistance)
+		if err != nil {
+			b.Fatal(err)
+		}
+		_ = result
 	}
 }
 
@@ -162,7 +185,11 @@ func BenchmarkBatchDistance_DotProduct(b *testing.B) {
 	b.ReportAllocs()
 
 	for i := 0; i < b.N; i++ {
-		_ = ops.BatchDistance(query, benchVectors, DotProductDistance)
+		result, err := ops.BatchDistance(query, benchVectors, DotProductDistance)
+		if err != nil {
+			b.Fatal(err)
+		}
+		_ = result
 	}
 }
 
@@ -176,7 +203,11 @@ func benchmarkEuclideanByDimension(dimension int, b *testing.B) {
 	b.ReportAllocs()
 
 	for i := 0; i < b.N; i++ {
-		_ = ops.EuclideanDistance(v1, v2)
+		result, err := ops.EuclideanDistance(v1, v2)
+		if err != nil {
+			b.Fatal(err)
+		}
+		_ = result
 	}
 }
 
@@ -236,7 +267,11 @@ func BenchmarkConcurrentEuclideanDistance(b *testing.B) {
 		localOps := NewVectorOps()
 		for pb.Next() {
 			for _, vec := range benchVectors[:10] { // Process 10 vectors per iteration
-				_ = localOps.EuclideanDistance(query, vec)
+				result, err := localOps.EuclideanDistance(query, vec)
+				if err != nil {
+					b.Fatal(err)
+				}
+				_ = result
 			}
 		}
 	})
@@ -252,7 +287,11 @@ func BenchmarkConcurrentCosineDistance(b *testing.B) {
 		localOps := NewVectorOps()
 		for pb.Next() {
 			for _, vec := range benchVectors[:10] {
-				_ = localOps.CosineDistance(query, vec)
+				result, err := localOps.CosineDistance(query, vec)
+				if err != nil {
+					b.Fatal(err)
+				}
+				_ = result
 			}
 		}
 	})
@@ -271,7 +310,10 @@ func BenchmarkNaiveLinearSearch(b *testing.B) {
 		bestIndex := -1
 
 		for j, vec := range benchVectors {
-			dist := ops.EuclideanDistance(query, vec)
+			dist, err := ops.EuclideanDistance(query, vec)
+			if err != nil {
+				b.Fatal(err)
+			}
 			if dist < bestDistance {
 				bestDistance = dist
 				bestIndex = j
@@ -289,7 +331,10 @@ func BenchmarkBatchLinearSearch(b *testing.B) {
 	b.ReportAllocs()
 
 	for i := 0; i < b.N; i++ {
-		distances := ops.BatchDistance(query, benchVectors, EuclideanDistance)
+		distances, err := ops.BatchDistance(query, benchVectors, EuclideanDistance)
+		if err != nil {
+			b.Fatal(err)
+		}
 
 		bestDistance := float32(1e9)
 		bestIndex := -1
@@ -323,7 +368,11 @@ func BenchmarkSparseVector(b *testing.B) {
 	b.ReportAllocs()
 
 	for i := 0; i < b.N; i++ {
-		_ = ops.EuclideanDistance(v1, v2)
+		result, err := ops.EuclideanDistance(v1, v2)
+		if err != nil {
+			b.Fatal(err)
+		}
+		_ = result
 	}
 }
 
@@ -331,14 +380,24 @@ func BenchmarkNormalizedVectors(b *testing.B) {
 	v1 := generateRandomVector(benchmarkDimension)
 	v2 := generateRandomVector(benchmarkDimension)
 
-	ops.Normalize(v1)
-	ops.Normalize(v2)
+	err := ops.Normalize(v1)
+	if err != nil {
+		b.Fatal(err)
+	}
+	err = ops.Normalize(v2)
+	if err != nil {
+		b.Fatal(err)
+	}
 
 	b.ResetTimer()
 	b.ReportAllocs()
 
 	for i := 0; i < b.N; i++ {
-		_ = ops.DotProduct(v1, v2) // For normalized vectors, dot product = cosine similarity
+		result, err := ops.DotProduct(v1, v2)
+		if err != nil {
+			b.Fatal(err)
+		}
+		_ = result
 	}
 }
 

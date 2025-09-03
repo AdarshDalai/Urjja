@@ -227,7 +227,11 @@ func (h *HNSWIndex) searchLayer(query vector.Vector, entryPoint uint64, ef int, 
 
 	// Initialize with entry point
 	if entryNode, exists := h.nodes[entryPoint]; exists {
-		distance := h.computeDistance(query, entryNode.Vector)
+		distance, err := h.computeDistance(query, entryNode.Vector)
+		if err != nil {
+			// Log error and return empty results - could be improved with proper error handling
+			return SearchResults{}
+		}
 		result := SearchResult{ID: entryPoint, Distance: distance}
 		candidates = append(candidates, result)
 		w = append(w, result)
@@ -281,7 +285,10 @@ func (h *HNSWIndex) searchLayer(query vector.Vector, entryPoint uint64, ef int, 
 				continue
 			}
 
-			distance := h.computeDistance(query, neighborNode.Vector)
+			distance, err := h.computeDistance(query, neighborNode.Vector)
+			if err != nil {
+				continue // Skip this neighbor on error
+			}
 			neighbor := SearchResult{ID: neighborID, Distance: distance}
 
 			// Update farthest distance in candidates
@@ -347,7 +354,10 @@ func (h *HNSWIndex) pruneConnections(node *HNSWNode, layer, maxConn int, query v
 	candidates := make(SearchResults, 0, len(connections))
 	for _, connID := range connections {
 		if connNode := h.nodes[connID]; connNode != nil {
-			distance := h.computeDistance(node.Vector, connNode.Vector)
+			distance, err := h.computeDistance(node.Vector, connNode.Vector)
+			if err != nil {
+				continue // Skip this connection on error
+			}
 			candidates = append(candidates, SearchResult{ID: connID, Distance: distance})
 		}
 	}
@@ -464,14 +474,18 @@ func (h *HNSWIndex) Build() error {
 }
 
 // computeDistance calculates distance between two vectors.
-func (h *HNSWIndex) computeDistance(a, b vector.Vector) float32 {
+func (h *HNSWIndex) computeDistance(a, b vector.Vector) (float32, error) {
 	switch h.config.Distance {
 	case vector.EuclideanDistance:
 		return h.ops.EuclideanDistance(a, b)
 	case vector.CosineDistance:
 		return h.ops.CosineDistance(a, b)
 	case vector.DotProductDistance:
-		return -h.ops.DotProduct(a, b)
+		result, err := h.ops.DotProduct(a, b)
+		if err != nil {
+			return 0, err
+		}
+		return -result, nil
 	default:
 		return h.ops.EuclideanDistance(a, b)
 	}
@@ -480,7 +494,10 @@ func (h *HNSWIndex) computeDistance(a, b vector.Vector) float32 {
 // debugDistanceCheck verifies exact match detection for debugging
 func (h *HNSWIndex) debugDistanceCheck(query vector.Vector, candidateID uint64, expectedDistance float32) {
 	if node, exists := h.nodes[candidateID]; exists {
-		calculated := h.computeDistance(query, node.Vector)
+		calculated, err := h.computeDistance(query, node.Vector)
+		if err != nil {
+			return // Skip debug check on error
+		}
 		if math.Abs(float64(calculated-expectedDistance)) > 1e-6 {
 			// This would be logged in a real debug scenario
 		}
@@ -538,7 +555,7 @@ func (h *HNSWIndex) GetConfig() HNSWConfig {
 func (h *HNSWIndex) GetAllNodes() map[uint64]*HNSWNode {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
-	
+
 	// Return a shallow copy of the nodes map
 	nodes := make(map[uint64]*HNSWNode, len(h.nodes))
 	for id, node := range h.nodes {

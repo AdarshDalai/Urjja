@@ -4,6 +4,7 @@
 package vector
 
 import (
+	"fmt"
 	"math"
 	"unsafe"
 )
@@ -30,7 +31,7 @@ const (
 type VectorOps struct {
 	useAVX2   bool
 	useAVX512 bool
-	useNEON   bool  // ARM64 NEON support
+	useNEON   bool // ARM64 NEON support
 }
 
 // NewVectorOps creates a new VectorOps instance with CPU capability detection.
@@ -44,70 +45,90 @@ func NewVectorOps() *VectorOps {
 
 // EuclideanDistance computes the Euclidean (L2) distance between two vectors.
 // This is the most commonly used distance metric in vector search.
-func (vo *VectorOps) EuclideanDistance(a, b Vector) float32 {
+// Returns an error if vectors have different dimensions.
+func (vo *VectorOps) EuclideanDistance(a, b Vector) (float32, error) {
 	if len(a) != len(b) {
-		panic("vectors must have the same dimension")
+		return 0, fmt.Errorf("dimension mismatch: %d vs %d", len(a), len(b))
+	}
+
+	if len(a) == 0 {
+		return 0, fmt.Errorf("cannot compute distance for empty vectors")
 	}
 
 	// Use SIMD optimized version if available
 	if vo.useAVX2 && len(a) >= 8 {
-		return euclideanDistanceAVX2(a, b)
+		return euclideanDistanceAVX2(a, b), nil
 	}
 	if vo.useNEON && len(a) >= 4 {
-		return euclideanDistanceAVX2(a, b) // ARM64 uses AVX2 function name for compatibility
+		return euclideanDistanceAVX2(a, b), nil // ARM64 uses AVX2 function name for compatibility
 	}
 
 	// Fallback to pure Go implementation
-	return euclideanDistancePure(a, b)
+	return euclideanDistancePure(a, b), nil
 }
 
 // CosineDistance computes the cosine distance between two vectors.
 // Cosine distance = 1 - cosine similarity
-func (vo *VectorOps) CosineDistance(a, b Vector) float32 {
+// Returns an error if vectors have different dimensions.
+func (vo *VectorOps) CosineDistance(a, b Vector) (float32, error) {
 	if len(a) != len(b) {
-		panic("vectors must have the same dimension")
+		return 0, fmt.Errorf("dimension mismatch: %d vs %d", len(a), len(b))
+	}
+
+	if len(a) == 0 {
+		return 0, fmt.Errorf("cannot compute distance for empty vectors")
 	}
 
 	if vo.useAVX2 && len(a) >= 8 {
-		return cosineDistanceAVX2(a, b)
+		return cosineDistanceAVX2(a, b), nil
 	}
 	if vo.useNEON && len(a) >= 4 {
-		return cosineDistanceAVX2(a, b)
+		return cosineDistanceAVX2(a, b), nil
 	}
 
-	return cosineDistancePure(a, b)
+	return cosineDistancePure(a, b), nil
 }
 
 // DotProduct computes the dot product of two vectors.
 // Used for both dot product distance and as a component of cosine similarity.
-func (vo *VectorOps) DotProduct(a, b Vector) float32 {
+// Returns an error if vectors have different dimensions.
+func (vo *VectorOps) DotProduct(a, b Vector) (float32, error) {
 	if len(a) != len(b) {
-		panic("vectors must have the same dimension")
+		return 0, fmt.Errorf("dimension mismatch: %d vs %d", len(a), len(b))
+	}
+
+	if len(a) == 0 {
+		return 0, fmt.Errorf("cannot compute dot product for empty vectors")
 	}
 
 	if vo.useAVX2 && len(a) >= 8 {
-		return dotProductAVX2(a, b)
+		return dotProductAVX2(a, b), nil
 	}
 	if vo.useNEON && len(a) >= 4 {
-		return dotProductAVX2(a, b)
+		return dotProductAVX2(a, b), nil
 	}
 
-	return dotProductPure(a, b)
+	return dotProductPure(a, b), nil
 }
 
 // Normalize normalizes a vector to unit length (L2 norm = 1).
 // This is essential for cosine similarity calculations.
-func (vo *VectorOps) Normalize(v Vector) {
+// Returns an error if the vector is empty or has zero norm.
+func (vo *VectorOps) Normalize(v Vector) error {
+	if len(v) == 0 {
+		return fmt.Errorf("cannot normalize empty vector")
+	}
+
 	if vo.useAVX2 && len(v) >= 8 {
 		normalizeAVX2(v)
-		return
+		return nil
 	}
 	if vo.useNEON && len(v) >= 4 {
 		normalizeAVX2(v)
-		return
+		return nil
 	}
 
-	normalizePure(v)
+	return normalizePure(v)
 }
 
 // Pure Go implementations (fallback for non-AVX2 systems)
@@ -146,48 +167,62 @@ func dotProductPure(a, b Vector) float32 {
 	return sum
 }
 
-func normalizePure(v Vector) {
+func normalizePure(v Vector) error {
 	var norm float32
 	for i := 0; i < len(v); i++ {
 		norm += v[i] * v[i]
 	}
 
 	if norm == 0 {
-		return // Cannot normalize zero vector
+		return fmt.Errorf("cannot normalize zero vector")
 	}
 
 	norm = float32(math.Sqrt(float64(norm)))
 	for i := 0; i < len(v); i++ {
 		v[i] /= norm
 	}
+	return nil
 }
 
 // BatchDistance computes distances from a query vector to multiple vectors efficiently.
 // This is a key operation for k-NN search and is heavily optimized.
-func (vo *VectorOps) BatchDistance(query Vector, vectors []Vector, metric Distance) []float32 {
+// Returns an error if any vector has incompatible dimensions.
+func (vo *VectorOps) BatchDistance(query Vector, vectors []Vector, metric Distance) ([]float32, error) {
 	results := make([]float32, len(vectors))
 
 	switch metric {
 	case EuclideanDistance:
 		for i, vec := range vectors {
-			results[i] = vo.EuclideanDistance(query, vec)
+			dist, err := vo.EuclideanDistance(query, vec)
+			if err != nil {
+				return nil, fmt.Errorf("euclidean distance calculation failed for vector %d: %w", i, err)
+			}
+			results[i] = dist
 		}
 	case CosineDistance:
 		for i, vec := range vectors {
-			results[i] = vo.CosineDistance(query, vec)
+			dist, err := vo.CosineDistance(query, vec)
+			if err != nil {
+				return nil, fmt.Errorf("cosine distance calculation failed for vector %d: %w", i, err)
+			}
+			results[i] = dist
 		}
 	case DotProductDistance:
 		for i, vec := range vectors {
-			results[i] = -vo.DotProduct(query, vec) // Negative for minimum distance = maximum similarity
+			dot, err := vo.DotProduct(query, vec)
+			if err != nil {
+				return nil, fmt.Errorf("dot product calculation failed for vector %d: %w", i, err)
+			}
+			results[i] = -dot // Negative for minimum distance = maximum similarity
 		}
 	default:
-		panic("unsupported distance metric")
+		return nil, fmt.Errorf("unsupported distance metric: %v", metric)
 	}
 
-	return results
+	return results, nil
 }
 
-// CPU capability detection and SIMD functions are implemented 
+// CPU capability detection and SIMD functions are implemented
 // in architecture-specific files (vector_amd64.go, vector_fallback.go)
 
 // Utility functions for memory-efficient operations
@@ -246,18 +281,25 @@ func UnsafeVectorView(data []float32) Vector {
 
 // VectorFromBytes creates a vector from a byte slice (useful for serialization).
 // The byte slice must contain exactly dimension * 4 bytes.
-func VectorFromBytes(data []byte, dimension int) Vector {
-	if len(data) != dimension*4 {
-		panic("invalid byte slice length for vector dimension")
+// WARNING: The returned vector shares memory with the input byte slice.
+// Ensure the byte slice remains valid for the lifetime of the vector.
+// Returns an error for invalid inputs.
+func VectorFromBytes(data []byte, dimension int) (Vector, error) {
+	if dimension < 0 {
+		return nil, fmt.Errorf("dimension cannot be negative: %d", dimension)
 	}
 
-	return *(*Vector)(unsafe.Pointer(&struct {
-		data unsafe.Pointer
-		len  int
-		cap  int
-	}{
-		data: unsafe.Pointer(&data[0]),
-		len:  dimension,
-		cap:  dimension,
-	}))
+	if dimension == 0 {
+		return Vector{}, nil // Empty vector is valid
+	}
+
+	expectedLen := dimension * 4
+	if len(data) != expectedLen {
+		return nil, fmt.Errorf("invalid byte slice length: got %d bytes, expected %d bytes for %d dimensions",
+			len(data), expectedLen, dimension)
+	}
+
+	// Use unsafe.Slice for safer slice header creation (Go 1.17+)
+	// This is still unsafe but follows Go's recommended pattern
+	return unsafe.Slice((*float32)(unsafe.Pointer(&data[0])), dimension), nil
 }
