@@ -527,6 +527,26 @@ type HNSWStats struct {
 	AvgConnections float64
 }
 
+// GetConfig returns the configuration of the HNSW index.
+func (h *HNSWIndex) GetConfig() HNSWConfig {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	return h.config
+}
+
+// GetAllNodes returns a copy of all nodes in the index for serialization.
+func (h *HNSWIndex) GetAllNodes() map[uint64]*HNSWNode {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	
+	// Return a shallow copy of the nodes map
+	nodes := make(map[uint64]*HNSWNode, len(h.nodes))
+	for id, node := range h.nodes {
+		nodes[id] = node
+	}
+	return nodes
+}
+
 // Utility functions
 func min(a, b int) int {
 	if a < b {

@@ -331,3 +331,10 @@ func (it *Iterator) Reset() {
 	defer it.mu.Unlock()
 	it.pos = 0
 }
+
+// GetConfig returns the configuration of the flat index.
+func (f *FlatIndex) GetConfig() IndexConfig {
+	f.mu.RLock()
+	defer f.mu.RUnlock()
+	return f.config
+}
