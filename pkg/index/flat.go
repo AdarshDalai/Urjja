@@ -6,6 +6,7 @@ import (
 	"container/heap"
 	"errors"
 	"fmt"
+	"runtime"
 	"sync"
 
 	"github.com/adarshkumardalai/urjja/pkg/vector"
@@ -193,22 +194,48 @@ func (f *FlatIndex) manhattanDistance(a, b vector.Vector) float32 {
 	return sum
 }
 
-// BatchSearch performs multiple searches concurrently for better throughput.
+// BatchSearch performs multiple searches concurrently with controlled concurrency.
+// This version limits the number of concurrent goroutines to prevent resource exhaustion.
 func (f *FlatIndex) BatchSearch(queries []vector.Vector, k int) ([]SearchResults, error) {
 	if k <= 0 {
 		return nil, ErrInvalidK
 	}
 
-	results := make([]SearchResults, len(queries))
+	if len(queries) == 0 {
+		return []SearchResults{}, nil
+	}
 
-	// Use goroutines for concurrent search
+	results := make([]SearchResults, len(queries))
+	errors := make([]error, len(queries))
+
+	// Controlled concurrency - use up to NumCPU goroutines, but cap at 16
+	maxWorkers := runtime.NumCPU()
+	if maxWorkers > 16 {
+		maxWorkers = 16
+	}
+	if maxWorkers < 1 {
+		maxWorkers = 1
+	}
+
+	// Use a semaphore to control concurrency
+	sem := make(chan struct{}, maxWorkers)
+
 	var wg sync.WaitGroup
 	for i, query := range queries {
 		wg.Add(1)
+
+		// Acquire semaphore before starting goroutine
+		sem <- struct{}{}
+
 		go func(idx int, q vector.Vector) {
-			defer wg.Done()
+			defer func() {
+				<-sem // Release semaphore
+				wg.Done()
+			}()
+
 			result, err := f.Search(q, k)
 			if err != nil {
+				errors[idx] = err
 				results[idx] = nil
 			} else {
 				results[idx] = result
@@ -217,6 +244,14 @@ func (f *FlatIndex) BatchSearch(queries []vector.Vector, k int) ([]SearchResults
 	}
 
 	wg.Wait()
+
+	// Check if we had any errors and return the first one found
+	for i, err := range errors {
+		if err != nil {
+			return nil, fmt.Errorf("batch search failed for query %d: %w", i, err)
+		}
+	}
+
 	return results, nil
 }
 

@@ -4,23 +4,65 @@
 #include "textflag.h"
 
 // func hasAVX2() bool
+// Properly checks both CPU support and OS support (OSXSAVE)
 TEXT ·hasAVX2(SB), NOSPLIT, $0-1
+    // First check if OSXSAVE is supported (bit 27 in ECX)
+    MOVL    $1, AX
+    CPUID
+    SHRL    $27, CX
+    ANDL    $1, CX
+    CMPL    CX, $0
+    JE      noavx2
+    
+    // Check if XCR0 has YMM state enabled (bits 1 and 2)
+    MOVL    $0, CX
+    XGETBV
+    ANDL    $6, AX      // Check bits 1 and 2 (YMM state)
+    CMPL    AX, $6
+    JNE     noavx2
+    
+    // Now check AVX2 support in extended features (leaf 7)
     MOVL    $7, AX
     MOVL    $0, CX
     CPUID
-    SHRL    $5, BX
+    SHRL    $5, BX      // AVX2 is bit 5 in EBX
     ANDL    $1, BX
     MOVB    BX, ret+0(FP)
     RET
+    
+noavx2:
+    MOVB    $0, ret+0(FP)
+    RET
 
-// func hasAVX512() bool  
+// func hasAVX512() bool
+// Properly checks both CPU support and OS support for AVX512
 TEXT ·hasAVX512(SB), NOSPLIT, $0-1
+    // First check if OSXSAVE is supported
+    MOVL    $1, AX
+    CPUID
+    SHRL    $27, CX
+    ANDL    $1, CX
+    CMPL    CX, $0
+    JE      noavx512
+    
+    // Check if XCR0 has AVX512 state enabled (bits 5, 6, 7 for ZMM)
+    MOVL    $0, CX
+    XGETBV
+    ANDL    $224, AX    // Check bits 5, 6, 7 (ZMM state: 0xE0 = 224)
+    CMPL    AX, $224
+    JNE     noavx512
+    
+    // Now check AVX512F support in extended features (leaf 7)
     MOVL    $7, AX
     MOVL    $0, CX
     CPUID
-    SHRL    $16, BX
+    SHRL    $16, BX     // AVX512F is bit 16 in EBX
     ANDL    $1, BX
     MOVB    BX, ret+0(FP)
+    RET
+    
+noavx512:
+    MOVB    $0, ret+0(FP)
     RET
 
 // func euclideanDistanceAVX2(a, b Vector) float32

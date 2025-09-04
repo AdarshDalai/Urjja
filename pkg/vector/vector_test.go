@@ -446,15 +446,25 @@ func TestUnsafeVectorView(t *testing.T) {
 		t.Errorf("Vector view has wrong length: got %d, expected %d", len(v), len(data))
 	}
 
-	// Modify original data and check if view reflects the change
+	// Test that UnsafeVectorView is now SAFE (no memory aliasing)
+	// Modify original data - vector should NOT see the change
+	originalData := data[0]
 	data[0] = 99.0
-	if v[0] != 99.0 {
-		t.Errorf("Vector view not reflecting changes to original data")
+	if v[0] == 99.0 {
+		t.Errorf("UnsafeVectorView should NOT reflect changes to original data (it's been made safe)")
+	}
+	if v[0] != originalData {
+		t.Errorf("Vector should contain original data value: got %f, expected %f", v[0], originalData)
 	}
 
-	// Modify view and check if original data changes
+	// Modify vector - original data should NOT change
 	v[1] = 88.0
-	if data[1] != 88.0 {
-		t.Errorf("Changes to vector view not reflected in original data")
+	if data[1] != 2.0 { // Should still be original value
+		t.Errorf("Changes to vector view should NOT affect original data (safe copy)")
 	}
+	if v[1] != 88.0 {
+		t.Errorf("Vector modification should work on its own copy: got %f, expected 88.0", v[1])
+	}
+
+	t.Log("✅ UnsafeVectorView properly creates safe copies (deprecated but functional)")
 }
