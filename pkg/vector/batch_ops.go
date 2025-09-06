@@ -70,7 +70,11 @@ func (ops *VectorOps) batchEuclideanParallel(query Vector, targets []Vector) ([]
 			for i := startIdx; i < endIdx; i++ {
 				dist, err := ops.EuclideanDistance(query, targets[i])
 				if err != nil {
-					errChan <- err
+					select {
+					case errChan <- err:
+					default:
+						// Channel full, error already reported
+					}
 					return
 				}
 				results[i] = dist
@@ -81,9 +85,12 @@ func (ops *VectorOps) batchEuclideanParallel(query Vector, targets []Vector) ([]
 	wg.Wait()
 	close(errChan)
 
-	// Check for errors
-	if err := <-errChan; err != nil {
+	// Check for errors (non-blocking)
+	select {
+	case err := <-errChan:
 		return nil, err
+	default:
+		// No errors
 	}
 
 	return results, nil
@@ -141,7 +148,11 @@ func (ops *VectorOps) batchDotProductParallel(query Vector, targets []Vector) ([
 			for i := startIdx; i < endIdx; i++ {
 				dot, err := ops.DotProduct(query, targets[i])
 				if err != nil {
-					errChan <- err
+					select {
+					case errChan <- err:
+					default:
+						// Channel full, error already reported
+					}
 					return
 				}
 				results[i] = dot
@@ -152,8 +163,12 @@ func (ops *VectorOps) batchDotProductParallel(query Vector, targets []Vector) ([
 	wg.Wait()
 	close(errChan)
 
-	if err := <-errChan; err != nil {
+	// Check for errors (non-blocking)
+	select {
+	case err := <-errChan:
 		return nil, err
+	default:
+		// No errors
 	}
 
 	return results, nil
