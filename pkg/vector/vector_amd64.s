@@ -350,3 +350,361 @@ div_scalar_loop:
 norm_done:
     VZEROUPPER
     RET
+
+// func euclideanDistanceAVX512(a, b Vector) float32
+// Ultra-high performance Euclidean distance using AVX-512 (16 floats at once)
+TEXT ·euclideanDistanceAVX512(SB), NOSPLIT, $0-52
+    MOVQ    a_base+0(FP), SI
+    MOVQ    b_base+24(FP), DI
+    MOVQ    a_len+8(FP), CX
+    
+    VXORPS  Z0, Z0, Z0           // Clear Z0 (sum accumulator)
+    
+    // Check if we have at least 16 elements for AVX-512
+    CMPQ    CX, $16
+    JL      avx512_remainder
+    
+avx512_loop:
+    VMOVUPS (SI), Z1             // Load 16 floats from vector a
+    VMOVUPS (DI), Z2             // Load 16 floats from vector b
+    VSUBPS  Z2, Z1, Z1           // Subtract: Z1 = a[i] - b[i]
+    VFMADD231PS Z1, Z1, Z0       // Multiply-add: Z0 += Z1 * Z1
+    
+    ADDQ    $64, SI              // Advance pointer a by 64 bytes (16 floats)
+    ADDQ    $64, DI              // Advance pointer b by 64 bytes
+    SUBQ    $16, CX              // Decrease counter by 16
+    CMPQ    CX, $16              // Check if we have 16 more elements
+    JGE     avx512_loop
+    
+avx512_remainder:
+    // Handle remaining elements with AVX2 if we have 8+
+    CMPQ    CX, $8
+    JL      avx512_scalar
+    
+    VMOVUPS (SI), Y1             // Load 8 floats
+    VMOVUPS (DI), Y2             // Load 8 floats
+    VSUBPS  Y2, Y1, Y1
+    VFMADD231PS Y1, Y1, Y0       // Add to Z0 (will handle the conversion)
+    
+    ADDQ    $32, SI
+    ADDQ    $32, DI
+    SUBQ    $8, CX
+    
+avx512_scalar:
+    // Handle final scalar elements
+    TESTQ   CX, CX
+    JZ      avx512_reduce
+    
+avx512_scalar_loop:
+    MOVSS   (SI), X1
+    MOVSS   (DI), X2
+    SUBSS   X2, X1
+    MULSS   X1, X1
+    ADDSS   X1, X0               // Add to lowest lane of Z0
+    
+    ADDQ    $4, SI
+    ADDQ    $4, DI
+    DECQ    CX
+    JNZ     avx512_scalar_loop
+    
+avx512_reduce:
+    // Reduce Z0 to scalar using AVX-512 reduction
+    VEXTRACTF32X8 $1, Z0, Y1     // Extract upper 256 bits
+    VADDPS  Y1, Y0, Y0           // Add upper to lower
+    VEXTRACTF128 $1, Y0, X1      // Extract upper 128 bits  
+    VADDPS  X1, X0, X0           // Add upper to lower
+    VHADDPS X0, X0, X0           // Horizontal add twice
+    VHADDPS X0, X0, X0
+    
+    // Take square root
+    VSQRTSS X0, X0, X0
+    
+    MOVSS   X0, ret+48(FP)
+    VZEROUPPER
+    RET
+
+// func dotProductAVX512(a, b Vector) float32  
+// Ultra-high performance dot product using AVX-512
+TEXT ·dotProductAVX512(SB), NOSPLIT, $0-52
+    MOVQ    a_base+0(FP), SI
+    MOVQ    b_base+24(FP), DI
+    MOVQ    a_len+8(FP), CX
+    
+    VXORPS  Z0, Z0, Z0           // Clear accumulator
+    
+    CMPQ    CX, $16
+    JL      dot512_remainder
+    
+dot512_loop:
+    VMOVUPS (SI), Z1             // Load 16 floats from a
+    VMOVUPS (DI), Z2             // Load 16 floats from b
+    VFMADD231PS Z1, Z2, Z0       // Multiply-add: Z0 += Z1 * Z2
+    
+    ADDQ    $64, SI
+    ADDQ    $64, DI
+    SUBQ    $16, CX
+    CMPQ    CX, $16
+    JGE     dot512_loop
+    
+dot512_remainder:
+    CMPQ    CX, $8
+    JL      dot512_scalar
+    
+    VMOVUPS (SI), Y1
+    VMOVUPS (DI), Y2
+    VFMADD231PS Y1, Y2, Y0
+    
+    ADDQ    $32, SI
+    ADDQ    $32, DI
+    SUBQ    $8, CX
+    
+dot512_scalar:
+    TESTQ   CX, CX
+    JZ      dot512_reduce
+    
+dot512_scalar_loop:
+    MOVSS   (SI), X1
+    MOVSS   (DI), X2
+    MULSS   X2, X1
+    ADDSS   X1, X0
+    
+    ADDQ    $4, SI
+    ADDQ    $4, DI
+    DECQ    CX
+    JNZ     dot512_scalar_loop
+    
+dot512_reduce:
+    // Reduce Z0 to scalar
+    VEXTRACTF32X8 $1, Z0, Y1
+    VADDPS  Y1, Y0, Y0
+    VEXTRACTF128 $1, Y0, X1
+    VADDPS  X1, X0, X0
+    VHADDPS X0, X0, X0
+    VHADDPS X0, X0, X0
+    
+    MOVSS   X0, ret+48(FP)
+    VZEROUPPER
+    RET
+
+// func cosineDistanceAVX512(a, b Vector) float32
+// Ultra-high performance cosine distance using AVX-512
+TEXT ·cosineDistanceAVX512(SB), NOSPLIT, $0-52
+    MOVQ    a_base+0(FP), SI
+    MOVQ    b_base+24(FP), DI
+    MOVQ    a_len+8(FP), CX
+    
+    VXORPS  Z0, Z0, Z0           // dot product accumulator
+    VXORPS  Z1, Z1, Z1           // norm_a accumulator
+    VXORPS  Z2, Z2, Z2           // norm_b accumulator
+    
+    CMPQ    CX, $16
+    JL      cos512_remainder
+    
+cos512_loop:
+    VMOVUPS (SI), Z3             // Load 16 floats from a
+    VMOVUPS (DI), Z4             // Load 16 floats from b
+    
+    VFMADD231PS Z3, Z4, Z0       // dot += a[i] * b[i]
+    VFMADD231PS Z3, Z3, Z1       // norm_a += a[i] * a[i]
+    VFMADD231PS Z4, Z4, Z2       // norm_b += b[i] * b[i]
+    
+    ADDQ    $64, SI
+    ADDQ    $64, DI
+    SUBQ    $16, CX
+    CMPQ    CX, $16
+    JGE     cos512_loop
+    
+cos512_remainder:
+    CMPQ    CX, $8
+    JL      cos512_scalar
+    
+    VMOVUPS (SI), Y3
+    VMOVUPS (DI), Y4
+    
+    VFMADD231PS Y3, Y4, Y0
+    VFMADD231PS Y3, Y3, Y1
+    VFMADD231PS Y4, Y4, Y2
+    
+    ADDQ    $32, SI
+    ADDQ    $32, DI
+    SUBQ    $8, CX
+    
+cos512_scalar:
+    TESTQ   CX, CX
+    JZ      cos512_reduce
+    
+cos512_scalar_loop:
+    MOVSS   (SI), X3
+    MOVSS   (DI), X4
+    
+    MULSS   X4, X3
+    ADDSS   X3, X0
+    
+    MOVSS   (SI), X3
+    MULSS   X3, X3
+    ADDSS   X3, X1
+    
+    MOVSS   (DI), X4
+    MULSS   X4, X4
+    ADDSS   X4, X2
+    
+    ADDQ    $4, SI
+    ADDQ    $4, DI
+    DECQ    CX
+    JNZ     cos512_scalar_loop
+    
+cos512_reduce:
+    // Reduce all accumulators to scalars
+    VEXTRACTF32X8 $1, Z0, Y3
+    VADDPS  Y3, Y0, Y0
+    VEXTRACTF128 $1, Y0, X3
+    VADDPS  X3, X0, X0
+    VHADDPS X0, X0, X0
+    VHADDPS X0, X0, X0           // X0 = dot product
+    
+    VEXTRACTF32X8 $1, Z1, Y3
+    VADDPS  Y3, Y1, Y1
+    VEXTRACTF128 $1, Y1, X3
+    VADDPS  X3, X1, X1
+    VHADDPS X1, X1, X1
+    VHADDPS X1, X1, X1           // X1 = norm_a
+    
+    VEXTRACTF32X8 $1, Z2, Y3
+    VADDPS  Y3, Y2, Y2
+    VEXTRACTF128 $1, Y2, X3
+    VADDPS  X3, X2, X2
+    VHADDPS X2, X2, X2
+    VHADDPS X2, X2, X2           // X2 = norm_b
+    
+    // Compute cosine similarity
+    VSQRTSS X1, X1, X1
+    VSQRTSS X2, X2, X2
+    VMULSS  X2, X1, X1
+    
+    // Check for zero division
+    VUCOMISS X1, X1
+    JE      cos512_zero_norm
+    
+    VDIVSS  X1, X0, X0
+    
+    // Convert to distance: 1 - similarity
+    MOVSS   $1.0, X1
+    VSUBSS  X0, X1, X0
+    
+    MOVSS   X0, ret+48(FP)
+    VZEROUPPER
+    RET
+    
+cos512_zero_norm:
+    MOVSS   $1.0, X0
+    MOVSS   X0, ret+48(FP)
+    VZEROUPPER
+    RET
+
+// func normalizeAVX512(v Vector)
+// Ultra-high performance normalization using AVX-512
+TEXT ·normalizeAVX512(SB), NOSPLIT, $0-24
+    MOVQ    v_base+0(FP), SI
+    MOVQ    v_len+8(FP), CX
+    
+    // First pass: compute norm using AVX-512
+    VXORPS  Z0, Z0, Z0           // Clear norm accumulator
+    MOVQ    SI, DI               // Save base pointer
+    MOVQ    CX, DX               // Save length
+    
+    CMPQ    CX, $16
+    JL      norm512_remainder
+    
+norm512_loop:
+    VMOVUPS (SI), Z1
+    VFMADD231PS Z1, Z1, Z0       // Z0 += Z1 * Z1
+    
+    ADDQ    $64, SI
+    SUBQ    $16, CX
+    CMPQ    CX, $16
+    JGE     norm512_loop
+    
+norm512_remainder:
+    CMPQ    CX, $8
+    JL      norm512_scalar
+    
+    VMOVUPS (SI), Y1
+    VFMADD231PS Y1, Y1, Y0
+    
+    ADDQ    $32, SI
+    SUBQ    $8, CX
+    
+norm512_scalar:
+    TESTQ   CX, CX
+    JZ      norm512_reduce
+    
+norm512_scalar_loop:
+    MOVSS   (SI), X1
+    MULSS   X1, X1
+    ADDSS   X1, X0
+    
+    ADDQ    $4, SI
+    DECQ    CX
+    JNZ     norm512_scalar_loop
+    
+norm512_reduce:
+    // Reduce and take sqrt
+    VEXTRACTF32X8 $1, Z0, Y1
+    VADDPS  Y1, Y0, Y0
+    VEXTRACTF128 $1, Y0, X1
+    VADDPS  X1, X0, X0
+    VHADDPS X0, X0, X0
+    VHADDPS X0, X0, X0
+    VSQRTSS X0, X0, X0           // X0 = norm
+    
+    // Check for zero norm
+    VUCOMISS X0, X0
+    JE      norm512_done
+    
+    // Second pass: divide by norm using AVX-512
+    MOVQ    DI, SI               // Restore base pointer
+    MOVQ    DX, CX               // Restore length
+    
+    // Broadcast norm to all lanes of Z register
+    VBROADCASTSS X0, Z0
+    
+    CMPQ    CX, $16
+    JL      div512_remainder
+    
+div512_loop:
+    VMOVUPS (SI), Z1
+    VDIVPS  Z0, Z1, Z1           // Z1 = Z1 / norm
+    VMOVUPS Z1, (SI)             // Store back
+    
+    ADDQ    $64, SI
+    SUBQ    $16, CX
+    CMPQ    CX, $16
+    JGE     div512_loop
+    
+div512_remainder:
+    CMPQ    CX, $8
+    JL      div512_scalar
+    
+    VMOVUPS (SI), Y1
+    VDIVPS  Y0, Y1, Y1
+    VMOVUPS Y1, (SI)
+    
+    ADDQ    $32, SI
+    SUBQ    $8, CX
+    
+div512_scalar:
+    TESTQ   CX, CX
+    JZ      norm512_done
+    
+div512_scalar_loop:
+    MOVSS   (SI), X1
+    DIVSS   X0, X1
+    MOVSS   X1, (SI)
+    
+    ADDQ    $4, SI
+    DECQ    CX
+    JNZ     div512_scalar_loop
+    
+norm512_done:
+    VZEROUPPER
+    RET
