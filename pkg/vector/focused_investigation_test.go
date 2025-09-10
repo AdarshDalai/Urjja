@@ -15,7 +15,7 @@ import (
 
 // TestConcurrencyRootCause - Investigate why 10,569 errors occurred
 func TestConcurrencyRootCause(t *testing.T) {
-	t.Log("🔍 INVESTIGATING CONCURRENCY FAILURE ROOT CAUSE")
+	t.Log(" INVESTIGATING CONCURRENCY FAILURE ROOT CAUSE")
 
 	ops := NewVectorOps()
 	const (
@@ -83,9 +83,9 @@ func TestConcurrencyRootCause(t *testing.T) {
 
 	// Analyze error types
 	if validationErrors > computationErrors {
-		t.Log("🔍 PRIMARY ISSUE: Validation errors dominate - likely race in validateVector()")
+		t.Log(" PRIMARY ISSUE: Validation errors dominate - likely race in validateVector()")
 	} else {
-		t.Log("🔍 PRIMARY ISSUE: Computation errors dominate - likely race in SIMD code")
+		t.Log(" PRIMARY ISSUE: Computation errors dominate - likely race in SIMD code")
 	}
 }
 
@@ -95,7 +95,7 @@ func TestMemoryLeakRootCause(t *testing.T) {
 		t.Skip("Skipping memory leak investigation in short mode")
 	}
 
-	t.Log("🔍 INVESTIGATING MEMORY LEAK ROOT CAUSE")
+	t.Log(" INVESTIGATING MEMORY LEAK ROOT CAUSE")
 
 	// Force GC baseline
 	runtime.GC()
@@ -165,7 +165,7 @@ func TestMemoryLeakRootCause(t *testing.T) {
 			t.Logf("%s: Memory growth = %d bytes", tc.name, growth)
 
 			if growth > 1024*1024 { // 1MB threshold
-				t.Logf("⚠️  SIGNIFICANT LEAK in %s: %d bytes", tc.name, growth)
+				t.Logf("  SIGNIFICANT LEAK in %s: %d bytes", tc.name, growth)
 			}
 		})
 	}
@@ -173,7 +173,7 @@ func TestMemoryLeakRootCause(t *testing.T) {
 
 // TestFloatingPointHandling - Investigate floating point validation issues
 func TestFloatingPointHandling(t *testing.T) {
-	t.Log("🔍 INVESTIGATING FLOATING POINT HANDLING ISSUES")
+	t.Log(" INVESTIGATING FLOATING POINT HANDLING ISSUES")
 
 	ops := NewVectorOps()
 
@@ -232,7 +232,7 @@ func TestFloatingPointHandling(t *testing.T) {
 
 // TestSIMDPrecisionIssues - Investigate ARM64 NEON vs Pure Go differences
 func TestSIMDPrecisionIssues(t *testing.T) {
-	t.Log("🔍 INVESTIGATING SIMD PRECISION DIFFERENCES")
+	t.Log(" INVESTIGATING SIMD PRECISION DIFFERENCES")
 
 	ops := NewVectorOps()
 
@@ -279,7 +279,7 @@ func TestSIMDPrecisionIssues(t *testing.T) {
 
 			// Flag significant differences
 			if maxDiff > 1e-5 {
-				t.Logf("⚠️  SIGNIFICANT PRECISION DIFFERENCE at size %d: %.2e", size, maxDiff)
+				t.Logf("  SIGNIFICANT PRECISION DIFFERENCE at size %d: %.2e", size, maxDiff)
 			}
 		})
 	}
@@ -289,7 +289,7 @@ func TestSIMDPrecisionIssues(t *testing.T) {
 
 // TestResourceLeaks - Investigate resource leaks beyond memory
 func TestResourceLeaks(t *testing.T) {
-	t.Log("🔍 INVESTIGATING RESOURCE LEAKS")
+	t.Log(" INVESTIGATING RESOURCE LEAKS")
 
 	// Test goroutine leaks
 	t.Run("GoroutineLeak", func(t *testing.T) {
@@ -342,7 +342,7 @@ func TestResourceLeaks(t *testing.T) {
 
 // TestPerformanceCharacteristics - Understand performance bottlenecks
 func TestPerformanceCharacteristics(t *testing.T) {
-	t.Log("🔍 ANALYZING PERFORMANCE CHARACTERISTICS")
+	t.Log(" ANALYZING PERFORMANCE CHARACTERISTICS")
 
 	ops := NewVectorOps()
 
@@ -373,7 +373,7 @@ func TestPerformanceCharacteristics(t *testing.T) {
 			// Flag performance regressions
 			expectedNsPerOp := float64(size) * 3 // Rough estimate: 3ns per dimension
 			if nsPerOp > expectedNsPerOp*2 {     // 2x tolerance
-				t.Logf("⚠️  PERFORMANCE CONCERN: %d dimensions taking %.0f ns/op (expected ~%.0f)",
+				t.Logf("  PERFORMANCE CONCERN: %d dimensions taking %.0f ns/op (expected ~%.0f)",
 					size, nsPerOp, expectedNsPerOp)
 			}
 		})

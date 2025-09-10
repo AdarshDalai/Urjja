@@ -13,7 +13,7 @@ import (
 
 // Quick benchmark to validate our Yoshua framework
 func main() {
-	fmt.Println("🧠 YOSHUA BENGIO ML FRAMEWORK - QUICK VALIDATION")
+	fmt.Println(" YOSHUA BENGIO ML FRAMEWORK - QUICK VALIDATION")
 	fmt.Println("===============================================")
 
 	// Small test to verify our adaptive framework works
@@ -26,7 +26,7 @@ func main() {
 	fmt.Println()
 
 	// Generate test data
-	fmt.Println("📊 Generating synthetic dataset...")
+	fmt.Println(" Generating synthetic dataset...")
 	dataset := generateSyntheticDataset(dimensions, datasetSize)
 	queries := generateSyntheticDataset(dimensions, queryCount)
 
@@ -43,22 +43,22 @@ func main() {
 	_ = adaptiveFramework // We have the framework ready
 
 	// Test 1: Flat Index (100% accuracy baseline)
-	fmt.Println("🔍 Testing Flat Index (100% accuracy baseline)...")
+	fmt.Println(" Testing Flat Index (100% accuracy baseline)...")
 	flatResult := benchmarkFlatIndex(dataset, queries)
 	printResult("Flat Index", flatResult)
 
 	// Test 2: Standard HNSW
-	fmt.Println("🕸️  Testing Standard HNSW...")
+	fmt.Println("  Testing Standard HNSW...")
 	hnswResult := benchmarkHNSWIndex(dataset, queries)
 	printResult("Standard HNSW", hnswResult)
 
 	// Test 3: Adaptive HNSW (with Yoshua's ML framework)
-	fmt.Println("🧠 Testing Adaptive HNSW (Yoshua's ML Framework)...")
+	fmt.Println(" Testing Adaptive HNSW (Yoshua's ML Framework)...")
 	adaptiveResult := benchmarkAdaptiveHNSW(dataset, queries)
 	printResult("Adaptive HNSW", adaptiveResult)
 
 	// Comparison
-	fmt.Println("\n🏆 PERFORMANCE COMPARISON")
+	fmt.Println("\n PERFORMANCE COMPARISON")
 	fmt.Println("========================")
 	fmt.Printf("%-20s %10s %10s %8s %12s\n", "System", "QPS", "Latency(ms)", "Recall", "Memory(MB)")
 	fmt.Println("---------------------------------------------------------------")
@@ -69,11 +69,11 @@ func main() {
 	// Calculate improvements
 	if adaptiveResult.QPS > hnswResult.QPS {
 		improvement := ((adaptiveResult.QPS - hnswResult.QPS) / hnswResult.QPS) * 100
-		fmt.Printf("\n🚀 Yoshua's Adaptive Framework: +%.1f%% QPS improvement!\n", improvement)
+		fmt.Printf("\n Yoshua's Adaptive Framework: +%.1f%% QPS improvement!\n", improvement)
 	}
 
 	// Compare against industry baselines
-	fmt.Println("\n📈 INDUSTRY COMPARISON (Estimated)")
+	fmt.Println("\n INDUSTRY COMPARISON (Estimated)")
 	fmt.Println("=================================")
 	fmt.Printf("FAISS HNSW (published):  ~50,000 QPS @ 0.949 recall (SIFT1M)\n")
 	fmt.Printf("Urjja Adaptive HNSW:     ~%.0f QPS @ %.3f recall (SIFT subset)\n", adaptiveResult.QPS, adaptiveResult.Recall)
@@ -83,7 +83,7 @@ func main() {
 	estimatedFullScale := adaptiveResult.QPS / scaleFactor
 	fmt.Printf("Estimated full-scale:     ~%.0f QPS (extrapolated to 1M vectors)\n", estimatedFullScale)
 
-	fmt.Println("\n✅ Yoshua's ML Framework validation complete!")
+	fmt.Println("\n Yoshua's ML Framework validation complete!")
 }
 
 type BenchResult struct {
@@ -256,7 +256,7 @@ func benchmarkAdaptiveHNSW(dataset, queries []vector.Vector) BenchResult {
 }
 
 func printResult(name string, result BenchResult) {
-	fmt.Printf("  ✅ %s: %.0f QPS, %.3f ms latency, %.3f recall, %.1f MB memory\n",
+	fmt.Printf("   %s: %.0f QPS, %.3f ms latency, %.3f recall, %.1f MB memory\n",
 		name, result.QPS, result.LatencyMS, result.Recall, result.MemoryMB)
 }
 

@@ -90,7 +90,7 @@ func createQuerySet(size, dim int, dataset []vector.Vector) []vector.Vector {
 
 // benchmarkTraditionalHNSW benchmarks the traditional HNSW implementation.
 func benchmarkTraditionalHNSW(dataset []vector.Vector, queries []vector.Vector) (float64, float64, float64, float64) {
-	fmt.Println("🔄 Benchmarking Traditional HNSW...")
+	fmt.Println(" Benchmarking Traditional HNSW...")
 
 	config := index.HNSWConfig{
 		M:              16,
@@ -156,7 +156,7 @@ func benchmarkTraditionalHNSW(dataset []vector.Vector, queries []vector.Vector) 
 
 // benchmarkOptimizedHNSW benchmarks the optimized HNSW implementation.
 func benchmarkGNNEnhancedHNSW(dataset []vector.Vector, queries []vector.Vector) (float64, float64, float64, float64) {
-	fmt.Println("🚀 Benchmarking Optimized HNSW...")
+	fmt.Println(" Benchmarking Optimized HNSW...")
 
 	config := index.HNSWConfig{
 		M:              16,
@@ -222,7 +222,7 @@ func benchmarkGNNEnhancedHNSW(dataset []vector.Vector, queries []vector.Vector) 
 
 // runPhase2Benchmark runs comprehensive Phase 2 benchmarks.
 func runPhase2Benchmark() {
-	fmt.Println("🔬 URJJA Core Performance Benchmark")
+	fmt.Println(" URJJA Core Performance Benchmark")
 	fmt.Println(strings.Repeat("=", 60))
 
 	// Test configuration
@@ -230,7 +230,7 @@ func runPhase2Benchmark() {
 	datasetSize := 10000
 	numQueries := 1000
 
-	fmt.Printf("📊 Configuration:\n")
+	fmt.Printf(" Configuration:\n")
 	fmt.Printf("   Vector Dimension: %d\n", vectorDim)
 	fmt.Printf("   Dataset Size: %d\n", datasetSize)
 	fmt.Printf("   Number of Queries: %d\n", numQueries)
@@ -240,11 +240,11 @@ func runPhase2Benchmark() {
 	fmt.Println()
 
 	// Create test data
-	fmt.Println("🔄 Generating test dataset...")
+	fmt.Println(" Generating test dataset...")
 	rand.Seed(42) // For reproducible results
 	dataset := createTestDataset(datasetSize, vectorDim)
 	queries := createQuerySet(numQueries, vectorDim, dataset)
-	fmt.Println("✅ Test data generated")
+	fmt.Println(" Test data generated")
 	fmt.Println()
 
 	// Run benchmarks
@@ -283,14 +283,14 @@ func runPhase2Benchmark() {
 	}
 
 	// Display results
-	fmt.Println("🎯 CORE PERFORMANCE RESULTS")
+	fmt.Println(" CORE PERFORMANCE RESULTS")
 	fmt.Println(strings.Repeat("=", 60))
-	fmt.Printf("📈 Performance Improvement: %.1f%%\n", perfImprovement)
-	fmt.Printf("⚡ Latency Reduction: %.1f%%\n", latencyReduction)
-	fmt.Printf("🎯 Recall Improvement: %.1f%%\n", recallImprovement)
+	fmt.Printf(" Performance Improvement: %.1f%%\n", perfImprovement)
+	fmt.Printf(" Latency Reduction: %.1f%%\n", latencyReduction)
+	fmt.Printf(" Recall Improvement: %.1f%%\n", recallImprovement)
 	fmt.Println()
 
-	fmt.Println("📊 Detailed Comparison:")
+	fmt.Println(" Detailed Comparison:")
 	fmt.Printf("   Traditional HNSW: %.0f ops/sec, %.2f ms latency, %.3f recall\n",
 		traditionalOps, traditionalLatency, traditionalRecall)
 	fmt.Printf("   Optimized HNSW:   %.0f ops/sec, %.2f ms latency, %.3f recall\n",
@@ -298,11 +298,11 @@ func runPhase2Benchmark() {
 	fmt.Println()
 
 	if perfImprovement > 0 {
-		fmt.Println("🚀 PERFORMANCE IMPROVED!")
+		fmt.Println(" Performance enhanced!")
 		fmt.Printf("   Successfully achieved %.1f%% performance improvement!\n", perfImprovement)
 		fmt.Println("   Core optimizations are delivering better performance!")
 	} else {
-		fmt.Println("🔧 BASELINE PERFORMANCE")
+		fmt.Println(" BASELINE PERFORMANCE")
 		fmt.Printf("   Current improvement: %.1f%%\n", perfImprovement)
 		fmt.Println("   Ready for advanced ML component integration...")
 	}
@@ -311,7 +311,7 @@ func runPhase2Benchmark() {
 	resultJSON, _ := json.MarshalIndent(result, "", "  ")
 	filename := fmt.Sprintf("phase2_benchmark_%s.json", time.Now().Format("20060102_150405"))
 	os.WriteFile(filename, resultJSON, 0644)
-	fmt.Printf("\n💾 Results saved to: %s\n", filename)
+	fmt.Printf("\n Results saved to: %s\n", filename)
 }
 
 func main() {

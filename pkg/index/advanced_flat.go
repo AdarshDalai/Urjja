@@ -7,7 +7,7 @@ import (
 	"github.com/adarshkumardalai/urjja/pkg/vector"
 )
 
-// AdvancedFlatIndex is a highly optimized flat index with FAISS-beating performance
+// AdvancedFlatIndex is a highly optimized flat index with high performance
 type AdvancedFlatIndex struct {
 	vectors   *vector.CacheOptimizedVectorSet
 	ops       *vector.VectorOps

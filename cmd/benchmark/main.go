@@ -11,7 +11,7 @@ import (
 )
 
 func main() {
-	fmt.Println("🚀 Urjja Performance Benchmark Suite")
+	fmt.Println(" Urjja Performance Benchmark Suite")
 	fmt.Println("====================================")
 
 	// Run vector operations benchmark
@@ -25,7 +25,7 @@ func main() {
 }
 
 func runVectorBenchmark() {
-	fmt.Println("\n📊 Vector Operations Performance")
+	fmt.Println("\n Vector Operations Performance")
 	fmt.Println("--------------------------------")
 
 	ops := vector.NewVectorOps()
@@ -85,7 +85,7 @@ func runVectorBenchmark() {
 }
 
 func runIndexBenchmark() {
-	fmt.Println("📈 Index Performance Comparison")
+	fmt.Println(" Index Performance Comparison")
 	fmt.Println("-------------------------------")
 
 	configs := []struct {
@@ -172,7 +172,7 @@ func runIndexBenchmark() {
 
 				if hnswSearchTime < flatSearchTime && recall > 0.5 {
 					speedup := float64(flatSearchTime) / float64(hnswSearchTime)
-					fmt.Printf("  🚀 Search Speedup: %.2fx\n", speedup)
+					fmt.Printf("   Search Speedup: %.2fx\n", speedup)
 				}
 			}
 		}
@@ -180,7 +180,7 @@ func runIndexBenchmark() {
 }
 
 func runScalabilityTest() {
-	fmt.Println("\n🔬 Scalability Analysis")
+	fmt.Println("\n Scalability Analysis")
 	fmt.Println("----------------------")
 
 	dimension := 384

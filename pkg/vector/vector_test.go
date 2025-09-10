@@ -466,5 +466,5 @@ func TestUnsafeVectorView(t *testing.T) {
 		t.Errorf("Vector modification should work on its own copy: got %f, expected 88.0", v[1])
 	}
 
-	t.Log("✅ UnsafeVectorView properly creates safe copies (deprecated but functional)")
+	t.Log(" UnsafeVectorView properly creates safe copies (deprecated but functional)")
 }

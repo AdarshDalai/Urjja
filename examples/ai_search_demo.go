@@ -13,7 +13,7 @@ import (
 )
 
 func main() {
-	fmt.Println("🤖 Urjja AI-Powered Search Engine Demo")
+	fmt.Println(" Urjja AI-Powered Search Engine Demo")
 	fmt.Println("=====================================")
 
 	// Initialize the AI-powered search stack
@@ -23,29 +23,29 @@ func main() {
 	}
 
 	// Run demonstration scenarios
-	fmt.Println("\n🚀 Running AI Search Demonstrations...")
+	fmt.Println("\n Running AI Search Demonstrations...")
 
 	// Demo 1: Basic semantic search
-	fmt.Println("\n1️⃣ Basic Semantic Search")
+	fmt.Println("\n1⃣ Basic Semantic Search")
 	demonstrateSemanticSearch(searchEngine)
 
 	// Demo 2: Multi-modal search
-	fmt.Println("\n2️⃣ Multi-Modal Search")
+	fmt.Println("\n2⃣ Multi-Modal Search")
 	demonstrateMultiModalSearch(searchEngine)
 
 	// Demo 3: AI Agent workflow
-	fmt.Println("\n3️⃣ AI Agent Workflow")
+	fmt.Println("\n3⃣ AI Agent Workflow")
 	demonstrateAgentWorkflow(searchEngine)
 
 	// Demo 4: Conversational search
-	fmt.Println("\n4️⃣ Conversational Search")
+	fmt.Println("\n4⃣ Conversational Search")
 	demonstrateConversationalSearch(searchEngine)
 
-	fmt.Println("\n✅ AI Search Engine Demo Complete!")
+	fmt.Println("\n AI Search Engine Demo Complete!")
 }
 
 func initializeAISearchEngine() (*query.AgentSearchEngine, error) {
-	fmt.Println("🔧 Initializing AI Search Components...")
+	fmt.Println(" Initializing AI Search Components...")
 
 	// 1. Create vector index
 	fmt.Println("   • Creating HNSW vector index...")
@@ -92,7 +92,7 @@ func initializeAISearchEngine() (*query.AgentSearchEngine, error) {
 		return nil, fmt.Errorf("failed to populate sample data: %w", err)
 	}
 
-	fmt.Println("✅ AI Search Engine initialized successfully!")
+	fmt.Println(" AI Search Engine initialized successfully!")
 	return agentEngine, nil
 }
 
@@ -138,7 +138,7 @@ func demonstrateSemanticSearch(engine *query.AgentSearchEngine) {
 	// Perform semantic search
 	response, err := engine.Search(ctx, "neural networks and deep learning", nil)
 	if err != nil {
-		fmt.Printf("❌ Search failed: %v\n", err)
+		fmt.Printf(" Search failed: %v\n", err)
 		return
 	}
 
@@ -169,7 +169,7 @@ func demonstrateMultiModalSearch(engine *query.AgentSearchEngine) {
 
 	response, err := engine.SearchMultiModal(ctx, multiQuery, options)
 	if err != nil {
-		fmt.Printf("❌ Multi-modal search failed: %v\n", err)
+		fmt.Printf(" Multi-modal search failed: %v\n", err)
 		return
 	}
 
@@ -202,7 +202,7 @@ func demonstrateAgentWorkflow(engine *query.AgentSearchEngine) {
 
 	response, err := engine.SearchForAgent(ctx, agentRequest)
 	if err != nil {
-		fmt.Printf("❌ Agent search failed: %v\n", err)
+		fmt.Printf(" Agent search failed: %v\n", err)
 		return
 	}
 
@@ -257,7 +257,7 @@ func demonstrateConversationalSearch(engine *query.AgentSearchEngine) {
 
 		response, err := engine.SearchForAgent(ctx, agentRequest)
 		if err != nil {
-			fmt.Printf("      ❌ Failed: %v\n", err)
+			fmt.Printf("       Failed: %v\n", err)
 			continue
 		}
 

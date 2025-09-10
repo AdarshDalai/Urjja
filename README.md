@@ -2,18 +2,18 @@
 
 **Urjja** (Sanskrit: ऊर्जा, meaning "energy") is a next-generation vector search engine built natively in Go, designed specifically for the modern AI era. Unlike traditional libraries like FAISS, Urjja is an AI-first, cloud-native database system that combines the performance of low-level libraries with the features of complete database systems.
 
-## 🎯 Project Vision
+## Project Vision
 
 To build a FAISS-alternative that is not just a port, but a fundamentally superior solution for modern AI applications including LLMs, multi-modal models, and autonomous agents.
 
-## 🔬 Research Objectives
+## Research Objectives
 
 1. **Performance**: Achieve superior performance by leveraging Go's concurrency model and avoiding cgo overhead
 2. **AI-Native Design**: Built-in support for multi-modal data, real-time updates, and agentic workflows
 3. **Scalability**: Cloud-native architecture with distributed capabilities from day one
 4. **Developer Experience**: Simple, Go-idiomatic APIs that integrate seamlessly with modern tech stacks
 
-## 🏗️ Architecture Overview
+## Architecture Overview
 
 ```
 ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
@@ -28,7 +28,7 @@ To build a FAISS-alternative that is not just a port, but a fundamentally superi
 └─────────────────┘    └─────────────────┘    └─────────────────┘
 ```
 
-## 📊 Key Differentiators
+## Key Differentiators
 
 - **Zero cgo Overhead**: Pure Go implementation with assembly optimizations
 - **Real-time Updates**: Dynamic indexing without costly rebuilds
@@ -36,7 +36,7 @@ To build a FAISS-alternative that is not just a port, but a fundamentally superi
 - **Agentic Integration**: Built-in support for AI agent workflows
 - **Cloud-Native**: Kubernetes-ready with horizontal scaling
 
-## 🚀 Getting Started
+## Getting Started
 
 ```bash
 git clone https://github.com/yourusername/urjja
@@ -45,7 +45,7 @@ go mod init urjja
 go run cmd/urjja/main.go
 ```
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 urjja/
@@ -61,21 +61,21 @@ urjja/
 └── examples/              # Usage examples
 ```
 
-## 📖 Research Documentation
+## Research Documentation
 
 - [Literature Review](research/literature-review.md)
 - [Architecture Design](research/architecture.md)
 - [Performance Analysis](research/performance.md)
 - [Benchmarking Methodology](research/benchmarks.md)
 
-## 🤝 Contributing
+## Contributing
 
 We welcome contributions! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
-## 📄 License
+## License
 
 Apache 2.0 - See [LICENSE](LICENSE) for details.
 
 ---
 
-**"Unleashing the Energy of AI-Native Vector Search"** ⚡
+**"Unleashing the Energy of AI-Native Vector Search"**

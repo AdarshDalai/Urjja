@@ -17,12 +17,12 @@ import (
 )
 
 func main() {
-	fmt.Println("🚀 Urjja - Go-Native AI-First Vector Search Engine")
+	fmt.Println(" Urjja - Go-Native AI-First Vector Search Engine")
 	fmt.Println("==================================================")
 
 	// Initialize vector operations
 	ops := vector.NewVectorOps()
-	fmt.Printf("🔧 CPU Features - AVX2: %v, AVX512: %v\n", hasAVX2(), hasAVX512())
+	fmt.Printf(" CPU Features - AVX2: %v, AVX512: %v\n", hasAVX2(), hasAVX512())
 
 	// Interactive CLI
 	scanner := bufio.NewScanner(os.Stdin)
@@ -52,28 +52,28 @@ func main() {
 
 		case "create":
 			if len(parts) < 2 {
-				fmt.Println("❌ Usage: create [flat|hnsw]")
+				fmt.Println(" Usage: create [flat|hnsw]")
 				continue
 			}
 			currentIndex, indexType = createIndex(parts[1])
 
 		case "add":
 			if currentIndex == nil {
-				fmt.Println("❌ No index created. Use 'create [flat|hnsw]' first")
+				fmt.Println(" No index created. Use 'create [flat|hnsw]' first")
 				continue
 			}
 			addRandomVectors(currentIndex, parts[1:])
 
 		case "search":
 			if currentIndex == nil {
-				fmt.Println("❌ No index created. Use 'create [flat|hnsw]' first")
+				fmt.Println(" No index created. Use 'create [flat|hnsw]' first")
 				continue
 			}
 			search(currentIndex, parts[1:])
 
 		case "stats":
 			if currentIndex == nil {
-				fmt.Println("❌ No index created. Use 'create [flat|hnsw]' first")
+				fmt.Println(" No index created. Use 'create [flat|hnsw]' first")
 				continue
 			}
 			showStats(currentIndex, indexType)
@@ -85,17 +85,17 @@ func main() {
 			runTests(ops)
 
 		case "quit", "exit", "q":
-			fmt.Println("👋 Goodbye!")
+			fmt.Println(" Goodbye!")
 			return
 
 		default:
-			fmt.Printf("❌ Unknown command: %s (type 'help' for available commands)\n", cmd)
+			fmt.Printf(" Unknown command: %s (type 'help' for available commands)\n", cmd)
 		}
 	}
 }
 
 func printHelp() {
-	fmt.Println("\n📚 Available Commands:")
+	fmt.Println("\n Available Commands:")
 	fmt.Println("  create [flat|hnsw]     - Create a new vector index")
 	fmt.Println("  add <count> [dim]      - Add random vectors (default: count=1000, dim=128)")
 	fmt.Println("  search <k> [dim]       - Search with random query (default: k=10, dim=128)")
@@ -111,7 +111,7 @@ func createIndex(indexTypeStr string) (index.VectorIndex, string) {
 	case "flat":
 		config := index.IndexConfig{Distance: vector.EuclideanDistance}
 		idx := index.NewFlatIndex(config)
-		fmt.Println("✅ Created Flat Index with Euclidean distance")
+		fmt.Println(" Created Flat Index with Euclidean distance")
 		return idx, "flat"
 
 	case "hnsw":
@@ -120,11 +120,11 @@ func createIndex(indexTypeStr string) (index.VectorIndex, string) {
 		config.M = 16
 		config.EfConstruction = 200
 		idx := index.NewHNSWIndex(config)
-		fmt.Println("✅ Created HNSW Index (M=16, EfConstruction=200)")
+		fmt.Println(" Created HNSW Index (M=16, EfConstruction=200)")
 		return idx, "hnsw"
 
 	default:
-		fmt.Printf("❌ Unknown index type: %s (supported: flat, hnsw)\n", indexTypeStr)
+		fmt.Printf(" Unknown index type: %s (supported: flat, hnsw)\n", indexTypeStr)
 		return nil, ""
 	}
 }
@@ -145,7 +145,7 @@ func addRandomVectors(idx index.VectorIndex, args []string) {
 		}
 	}
 
-	fmt.Printf("🔄 Adding %d vectors of dimension %d...", count, dimension)
+	fmt.Printf(" Adding %d vectors of dimension %d...", count, dimension)
 
 	start := time.Now()
 	rand.Seed(time.Now().UnixNano())
@@ -157,7 +157,7 @@ func addRandomVectors(idx index.VectorIndex, args []string) {
 		}
 
 		if err := idx.Add(uint64(i), vec); err != nil {
-			fmt.Printf("\n❌ Error adding vector %d: %v", i, err)
+			fmt.Printf("\n Error adding vector %d: %v", i, err)
 			return
 		}
 
@@ -167,7 +167,7 @@ func addRandomVectors(idx index.VectorIndex, args []string) {
 	}
 
 	duration := time.Since(start)
-	fmt.Printf("\n✅ Added %d vectors in %v (%.0f vectors/sec)\n",
+	fmt.Printf("\n Added %d vectors in %v (%.0f vectors/sec)\n",
 		count, duration, float64(count)/duration.Seconds())
 }
 
@@ -193,21 +193,21 @@ func search(idx index.VectorIndex, args []string) {
 		query[i] = rand.Float32()*2 - 1
 	}
 
-	fmt.Printf("🔍 Searching for %d nearest neighbors...\n", k)
+	fmt.Printf(" Searching for %d nearest neighbors...\n", k)
 
 	start := time.Now()
 	results, err := idx.Search(query, k)
 	duration := time.Since(start)
 
 	if err != nil {
-		fmt.Printf("❌ Search failed: %v\n", err)
+		fmt.Printf(" Search failed: %v\n", err)
 		return
 	}
 
-	fmt.Printf("✅ Found %d results in %v\n", len(results), duration)
+	fmt.Printf(" Found %d results in %v\n", len(results), duration)
 
 	// Display results
-	fmt.Println("\n📊 Search Results:")
+	fmt.Println("\n Search Results:")
 	for i, result := range results {
 		fmt.Printf("  %2d. ID=%d, Distance=%.6f\n",
 			i+1, result.ID, result.Distance)
@@ -215,7 +215,7 @@ func search(idx index.VectorIndex, args []string) {
 }
 
 func showStats(idx index.VectorIndex, indexType string) {
-	fmt.Printf("📈 Index Statistics (%s):\n", strings.ToUpper(indexType))
+	fmt.Printf(" Index Statistics (%s):\n", strings.ToUpper(indexType))
 	fmt.Printf("  Size: %d vectors\n", idx.Size())
 
 	switch indexType {
@@ -256,19 +256,19 @@ func runBenchmark(args []string) {
 	case "comparison", "c":
 		benchmarkComparison()
 	default:
-		fmt.Printf("❌ Unknown benchmark type: %s (supported: vector, index, comparison)\n", benchType)
+		fmt.Printf(" Unknown benchmark type: %s (supported: vector, index, comparison)\n", benchType)
 	}
 }
 
 func benchmarkVectorOps() {
-	fmt.Println("🏁 Running Vector Operations Benchmark...")
+	fmt.Println(" Running Vector Operations Benchmark...")
 
 	ops := vector.NewVectorOps()
 	dimensions := []int{128, 384, 768, 1536}
 	iterations := 100000
 
 	for _, dim := range dimensions {
-		fmt.Printf("\n📏 Dimension: %d\n", dim)
+		fmt.Printf("\n Dimension: %d\n", dim)
 
 		// Generate test vectors
 		a := make(vector.Vector, dim)
@@ -325,7 +325,7 @@ func benchmarkVectorOps() {
 }
 
 func benchmarkIndexOps() {
-	fmt.Println("🏁 Running Index Operations Benchmark...")
+	fmt.Println(" Running Index Operations Benchmark...")
 
 	dimension := 768
 	vectorCount := 10000
@@ -343,7 +343,7 @@ func benchmarkIndexOps() {
 	query := vectors[0]
 
 	// Test Flat Index
-	fmt.Printf("📊 Flat Index (%d vectors, %d dimensions):\n", vectorCount, dimension)
+	fmt.Printf(" Flat Index (%d vectors, %d dimensions):\n", vectorCount, dimension)
 	flatConfig := index.IndexConfig{Distance: vector.EuclideanDistance}
 	flatIndex := index.NewFlatIndex(flatConfig)
 
@@ -358,7 +358,7 @@ func benchmarkIndexOps() {
 	flatSearchTime := time.Since(start)
 
 	if err != nil {
-		fmt.Printf("❌ Flat search error: %v\n", err)
+		fmt.Printf(" Flat search error: %v\n", err)
 	}
 
 	fmt.Printf("  Insert: %v (%.0f vectors/sec)\n",
@@ -366,7 +366,7 @@ func benchmarkIndexOps() {
 	fmt.Printf("  Search: %v\n", flatSearchTime)
 
 	// Test HNSW Index
-	fmt.Printf("\n📊 HNSW Index:\n")
+	fmt.Printf("\n HNSW Index:\n")
 	hnswConfig := index.DefaultHNSWConfig()
 	hnswIndex := index.NewHNSWIndex(hnswConfig)
 
@@ -381,7 +381,7 @@ func benchmarkIndexOps() {
 	hnswSearchTime := time.Since(start)
 
 	if err != nil {
-		fmt.Printf("❌ HNSW search error: %v\n", err)
+		fmt.Printf(" HNSW search error: %v\n", err)
 	}
 
 	fmt.Printf("  Insert: %v (%.0f vectors/sec)\n",
@@ -390,18 +390,18 @@ func benchmarkIndexOps() {
 
 	if hnswSearchTime < flatSearchTime {
 		speedup := float64(flatSearchTime) / float64(hnswSearchTime)
-		fmt.Printf("🚀 HNSW search speedup: %.2fx\n", speedup)
+		fmt.Printf(" HNSW search speedup: %.2fx\n", speedup)
 	}
 }
 
 func benchmarkComparison() {
-	fmt.Println("🏁 Running Comprehensive Benchmark...")
+	fmt.Println(" Running Comprehensive Benchmark...")
 	benchmarkVectorOps()
 	benchmarkIndexOps()
 }
 
 func runTests(ops *vector.VectorOps) {
-	fmt.Println("🧪 Running Basic Tests...")
+	fmt.Println(" Running Basic Tests...")
 
 	// Test vector operations
 	a := vector.Vector{1, 2, 3}
@@ -423,7 +423,7 @@ func runTests(ops *vector.VectorOps) {
 		dot = 0
 	}
 
-	fmt.Printf("✅ Vector Operations Test:\n")
+	fmt.Printf(" Vector Operations Test:\n")
 	fmt.Printf("  Vectors: %v, %v\n", a, b)
 	fmt.Printf("  Euclidean Distance: %.6f\n", euclidean)
 	fmt.Printf("  Cosine Distance: %.6f\n", cosine)
@@ -446,14 +446,14 @@ func runTests(ops *vector.VectorOps) {
 		newNorm = 0
 	}
 
-	fmt.Printf("\n✅ Normalization Test:\n")
+	fmt.Printf("\n Normalization Test:\n")
 	fmt.Printf("  Original norm²: %.6f\n", originalNorm)
 	fmt.Printf("  Normalized norm²: %.6f (should be ~1.0)\n", newNorm)
 
 	if abs(newNorm-1.0) < 0.001 {
-		fmt.Println("  ✅ Normalization successful")
+		fmt.Println("   Normalization successful")
 	} else {
-		fmt.Println("  ❌ Normalization failed")
+		fmt.Println("   Normalization failed")
 	}
 }
 

@@ -10,7 +10,7 @@ import (
 )
 
 func main() {
-	fmt.Println("🚀 Quick Phase 2 GNN Integration Test")
+	fmt.Println(" Quick Phase 2 GNN Integration Test")
 	fmt.Println("=====================================")
 
 	// Create a smaller test dataset
@@ -18,7 +18,7 @@ func main() {
 	datasetSize := 1000
 	numQueries := 100
 
-	fmt.Printf("📊 Configuration: %dD vectors, %d data points, %d queries\n",
+	fmt.Printf(" Configuration: %dD vectors, %d data points, %d queries\n",
 		vectorDim, datasetSize, numQueries)
 
 	// Generate test data
@@ -40,7 +40,7 @@ func main() {
 	}
 
 	// Test HNSW with GNN
-	fmt.Println("\n🔄 Building GNN-Enhanced HNSW...")
+	fmt.Println("\n Building GNN-Enhanced HNSW...")
 	config := index.DefaultHNSWConfig()
 	config.M = 16
 	config.EfConstruction = 100
@@ -56,7 +56,7 @@ func main() {
 	fmt.Printf("   Build time: %v\n", buildTime)
 
 	// Benchmark queries
-	fmt.Println("\n🔍 Running search tests...")
+	fmt.Println("\n Running search tests...")
 	searchStart := time.Now()
 	totalResults := 0
 
@@ -76,16 +76,16 @@ func main() {
 	fmt.Printf("   Avg results: %.1f\n", avgResults)
 
 	// Test GNN components directly
-	fmt.Println("\n🧠 Testing GNN Components...")
+	fmt.Println("\n Testing GNN Components...")
 	// This will show if GNN is properly initialized
 	stats := hnsw.Stats()
 	fmt.Printf("   Index stats: %+v\n", stats)
 
 	if opsPerSec > 1000 {
-		fmt.Println("\n✅ Phase 2 GNN Integration Test PASSED!")
+		fmt.Println("\n Phase 2 GNN Integration Test PASSED!")
 		fmt.Printf("   Performance: %.0f ops/sec (target: >1000)\n", opsPerSec)
 	} else {
-		fmt.Println("\n⚠️  Phase 2 GNN Integration needs optimization")
+		fmt.Println("\n  Phase 2 GNN Integration needs optimization")
 		fmt.Printf("   Performance: %.0f ops/sec (target: >1000)\n", opsPerSec)
 	}
 }

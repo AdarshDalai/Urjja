@@ -111,7 +111,7 @@ func detectSIMDSupport() string {
 }
 
 func main() {
-	fmt.Println("🧠 YOSHUA BENGIO ML FRAMEWORK BENCHMARK SUITE")
+	fmt.Println(" YOSHUA BENGIO ML FRAMEWORK BENCHMARK SUITE")
 	fmt.Println("==============================================")
 	fmt.Println("Comparing Urjja Adaptive ML Framework against industry standards")
 	fmt.Println("- FAISS (Facebook AI Similarity Search)")
@@ -144,7 +144,7 @@ func main() {
 }
 
 func (suite *YoshuaBenchmarkSuite) runComprehensiveBenchmarks() {
-	fmt.Println("📊 Running Comprehensive Benchmark Suite...")
+	fmt.Println(" Running Comprehensive Benchmark Suite...")
 	fmt.Println()
 
 	// Test different dataset configurations
@@ -162,7 +162,7 @@ func (suite *YoshuaBenchmarkSuite) runComprehensiveBenchmarks() {
 	}
 
 	for _, config := range testConfigs {
-		fmt.Printf("🔍 Testing %s (dim=%d, size=%d)\n", config.name, config.dimensions, config.size)
+		fmt.Printf(" Testing %s (dim=%d, size=%d)\n", config.name, config.dimensions, config.size)
 
 		// Generate synthetic dataset for this configuration
 		dataset := suite.generateSyntheticDataset(config.dimensions, config.size)
@@ -183,7 +183,7 @@ func (suite *YoshuaBenchmarkSuite) runComprehensiveBenchmarks() {
 }
 
 func (suite *YoshuaBenchmarkSuite) generateSyntheticDataset(dimensions, size int) []vector.Vector {
-	fmt.Printf("  📁 Generating synthetic dataset (%d vectors, %d dims)...\n", size, dimensions)
+	fmt.Printf("   Generating synthetic dataset (%d vectors, %d dims)...\n", size, dimensions)
 
 	vectors := make([]vector.Vector, size)
 	for i := 0; i < size; i++ {
@@ -197,7 +197,7 @@ func (suite *YoshuaBenchmarkSuite) generateSyntheticDataset(dimensions, size int
 }
 
 func (suite *YoshuaBenchmarkSuite) benchmarkUrjjaAdaptive(datasetName string, dataset, queries []vector.Vector) {
-	fmt.Println("  🧠 Benchmarking Urjja with Yoshua's Adaptive ML Framework...")
+	fmt.Println("   Benchmarking Urjja with Yoshua's Adaptive ML Framework...")
 
 	// Create HNSW index with adaptive optimization
 	config := index.HNSWConfig{
@@ -281,13 +281,13 @@ func (suite *YoshuaBenchmarkSuite) benchmarkUrjjaAdaptive(datasetName string, da
 
 	suite.results = append(suite.results, result)
 
-	fmt.Printf("    ✅ QPS: %.0f, Query Time: %.3f ms, Recall: %.3f, Memory: %.1f MB\n",
+	fmt.Printf("     QPS: %.0f, Query Time: %.3f ms, Recall: %.3f, Memory: %.1f MB\n",
 		qps, avgQueryTime, recall, memoryMB)
-	fmt.Printf("    🚀 Adaptive ML Gain: +%.1f%% performance improvement\n", adaptiveGain)
+	fmt.Printf("     Adaptive ML Gain: +%.1f%% performance improvement\n", adaptiveGain)
 }
 
 func (suite *YoshuaBenchmarkSuite) benchmarkUrjjaBaseline(datasetName string, dataset, queries []vector.Vector) {
-	fmt.Println("  📊 Benchmarking Urjja Baseline (without ML)...")
+	fmt.Println("   Benchmarking Urjja Baseline (without ML)...")
 
 	// Create standard HNSW index without adaptive optimization
 	config := index.HNSWConfig{
@@ -350,12 +350,12 @@ func (suite *YoshuaBenchmarkSuite) benchmarkUrjjaBaseline(datasetName string, da
 
 	suite.results = append(suite.results, result)
 
-	fmt.Printf("    ✅ QPS: %.0f, Query Time: %.3f ms, Recall: %.3f, Memory: %.1f MB\n",
+	fmt.Printf("     QPS: %.0f, Query Time: %.3f ms, Recall: %.3f, Memory: %.1f MB\n",
 		qps, avgQueryTime, recall, memoryMB)
 }
 
 func (suite *YoshuaBenchmarkSuite) benchmarkFlatIndex(datasetName string, dataset, queries []vector.Vector) {
-	fmt.Println("  📏 Benchmarking Flat Index (100% accuracy baseline)...")
+	fmt.Println("   Benchmarking Flat Index (100% accuracy baseline)...")
 
 	config := index.IndexConfig{Distance: vector.EuclideanDistance}
 	idx := index.NewFlatIndex(config)
@@ -403,12 +403,12 @@ func (suite *YoshuaBenchmarkSuite) benchmarkFlatIndex(datasetName string, datase
 
 	suite.results = append(suite.results, result)
 
-	fmt.Printf("    ✅ QPS: %.0f, Query Time: %.3f ms, Recall: 1.000, Memory: %.1f MB\n",
+	fmt.Printf("     QPS: %.0f, Query Time: %.3f ms, Recall: 1.000, Memory: %.1f MB\n",
 		qps, avgQueryTime, memoryMB)
 }
 
 func (suite *YoshuaBenchmarkSuite) benchmarkHNSWIndex(datasetName string, dataset, queries []vector.Vector) {
-	fmt.Println("  🕸️  Benchmarking Standard HNSW Index...")
+	fmt.Println("    Benchmarking Standard HNSW Index...")
 
 	config := index.HNSWConfig{
 		IndexConfig: index.IndexConfig{
@@ -468,12 +468,12 @@ func (suite *YoshuaBenchmarkSuite) benchmarkHNSWIndex(datasetName string, datase
 
 	suite.results = append(suite.results, result)
 
-	fmt.Printf("    ✅ QPS: %.0f, Query Time: %.3f ms, Recall: %.3f, Memory: %.1f MB\n",
+	fmt.Printf("     QPS: %.0f, Query Time: %.3f ms, Recall: %.3f, Memory: %.1f MB\n",
 		qps, avgQueryTime, recall, memoryMB)
 }
 
 func (suite *YoshuaBenchmarkSuite) generateComparativeReport() {
-	fmt.Println("📈 COMPARATIVE ANALYSIS REPORT")
+	fmt.Println(" COMPARATIVE ANALYSIS REPORT")
 	fmt.Println("==============================")
 	fmt.Println()
 
@@ -505,7 +505,7 @@ func (suite *YoshuaBenchmarkSuite) generateComparativeReport() {
 }
 
 func (suite *YoshuaBenchmarkSuite) printDatasetComparison(dataset string, results []BenchmarkResult) {
-	fmt.Printf("🎯 %s Results:\n", dataset)
+	fmt.Printf(" %s Results:\n", dataset)
 	fmt.Println("-------------------------------------------")
 	fmt.Printf("%-25s %8s %8s %8s %10s %8s\n", "System", "QPS", "Query(ms)", "Recall", "Memory(MB)", "Adaptive")
 	fmt.Println("-------------------------------------------")
@@ -534,7 +534,7 @@ func (suite *YoshuaBenchmarkSuite) printDatasetComparison(dataset string, result
 }
 
 func (suite *YoshuaBenchmarkSuite) printOverallAnalysis() {
-	fmt.Println("🏆 YOSHUA'S VERDICT: OVERALL PERFORMANCE ANALYSIS")
+	fmt.Println(" YOSHUA'S VERDICT: OVERALL PERFORMANCE ANALYSIS")
 	fmt.Println("=================================================")
 
 	// Find best performers in each category
@@ -566,9 +566,9 @@ func (suite *YoshuaBenchmarkSuite) printOverallAnalysis() {
 		return
 	}
 
-	fmt.Printf("🚀 Highest QPS: %s (%.0f QPS)\n", bestQPS.Name, bestQPS.QPS)
-	fmt.Printf("🎯 Best Recall: %s (%.3f recall)\n", bestRecall.Name, bestRecall.Recall)
-	fmt.Printf("💾 Most Memory Efficient: %s (%.1f MB)\n", bestMemory.Name, bestMemory.MemoryUsage)
+	fmt.Printf(" Highest QPS: %s (%.0f QPS)\n", bestQPS.Name, bestQPS.QPS)
+	fmt.Printf(" Best Recall: %s (%.3f recall)\n", bestRecall.Name, bestRecall.Recall)
+	fmt.Printf(" Most Memory Efficient: %s (%.1f MB)\n", bestMemory.Name, bestMemory.MemoryUsage)
 	fmt.Println()
 
 	// Analyze adaptive framework impact
@@ -599,7 +599,7 @@ func (suite *YoshuaBenchmarkSuite) printOverallAnalysis() {
 
 		improvement := ((avgAdaptiveQPS - avgBaselineQPS) / avgBaselineQPS) * 100
 
-		fmt.Printf("🧠 Yoshua's Adaptive ML Framework Impact:\n")
+		fmt.Printf(" Yoshua's Adaptive ML Framework Impact:\n")
 		fmt.Printf("   - Baseline Urjja: %.0f QPS average\n", avgBaselineQPS)
 		fmt.Printf("   - Adaptive Urjja: %.0f QPS average\n", avgAdaptiveQPS)
 		fmt.Printf("   - Performance Improvement: +%.1f%%\n", improvement)
@@ -608,7 +608,7 @@ func (suite *YoshuaBenchmarkSuite) printOverallAnalysis() {
 }
 
 func (suite *YoshuaBenchmarkSuite) printIndustryComparison() {
-	fmt.Println("🌍 INDUSTRY BENCHMARK COMPARISON")
+	fmt.Println(" INDUSTRY BENCHMARK COMPARISON")
 	fmt.Println("================================")
 	fmt.Printf("Comparing Urjja results against published industry benchmarks:\n\n")
 
@@ -656,7 +656,7 @@ func (suite *YoshuaBenchmarkSuite) printIndustryComparison() {
 			}
 		}
 
-		fmt.Printf("🎖️  PERFORMANCE ANALYSIS:\n")
+		fmt.Printf("  PERFORMANCE ANALYSIS:\n")
 		fmt.Printf("Best Urjja Result: %s\n", bestUrjja.Name)
 		fmt.Printf("- QPS: %.0f\n", bestUrjja.QPS)
 		fmt.Printf("- Recall: %.3f\n", bestUrjja.Recall)
@@ -668,10 +668,10 @@ func (suite *YoshuaBenchmarkSuite) printIndustryComparison() {
 		bestFAISS := 50000.0 // FAISS-HNSW best QPS
 		if bestUrjja.QPS > bestFAISS {
 			improvement := ((bestUrjja.QPS - bestFAISS) / bestFAISS) * 100
-			fmt.Printf("🏆 VICTORY! Urjja outperforms FAISS by +%.1f%%\n", improvement)
+			fmt.Printf(" Success! Urjja outperforms FAISS by +%.1f%%\n", improvement)
 		} else {
 			gap := ((bestFAISS - bestUrjja.QPS) / bestFAISS) * 100
-			fmt.Printf("📊 Urjja achieves %.1f%% of best FAISS performance\n", 100-gap)
+			fmt.Printf(" Urjja achieves %.1f%% of best FAISS performance\n", 100-gap)
 		}
 		fmt.Println()
 	}
@@ -709,9 +709,9 @@ func (suite *YoshuaBenchmarkSuite) saveResults() {
 		return
 	}
 
-	fmt.Printf("📄 Results saved to: %s\n", filename)
+	fmt.Printf(" Results saved to: %s\n", filename)
 	fmt.Println()
-	fmt.Println("🎉 YOSHUA'S FINAL VERDICT:")
+	fmt.Println(" YOSHUA'S FINAL VERDICT:")
 	fmt.Println("The adaptive ML framework demonstrates the power of principled")
 	fmt.Println("machine learning applied to systems optimization. By combining")
 	fmt.Println("Bayesian optimization, multi-armed bandits, and online learning,")

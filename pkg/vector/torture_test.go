@@ -30,7 +30,7 @@ import (
 // TestLinusBrutalTorture - The main torture test that attempts to break everything
 // This is designed to stress test ALL aspects of the vector system simultaneously
 func TestLinusBrutalTorture(t *testing.T) {
-	t.Log("🔥 STARTING LINUS-STYLE BRUTAL TORTURE TEST 🔥")
+	t.Log(" STARTING LINUS-STYLE BRUTAL TORTURE TEST ")
 	t.Log("   \"If it can't survive torture, it doesn't deserve to be in production\"")
 	t.Log("   This test will attempt to break EVERYTHING systematically...")
 
@@ -48,7 +48,7 @@ func TestLinusBrutalTorture(t *testing.T) {
 	t.Run("AssemblyTortureValidation", testAssemblyTortureValidation)
 	t.Run("ThreadSafetyValidation", testThreadSafetyValidation)
 
-	t.Log("🎉 ALL TORTURE TESTS COMPLETED - System survived the brutality!")
+	t.Log(" ALL TORTURE TESTS COMPLETED - System survived the brutality!")
 }
 
 // testMemoryCorruption - Attempt to trigger memory corruption bugs
