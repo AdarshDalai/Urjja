@@ -1,0 +1,174 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/adarshkumardalai/urjja/pkg/vector
+cpu: Apple M3
+BenchmarkBatchEuclideanDistances/BatchSize_10-8         	   67527	     17085 ns/op	      48 B/op	       1 allocs/op
+BenchmarkBatchEuclideanDistances/BatchSize_10-8         	   69288	     17531 ns/op	      48 B/op	       1 allocs/op
+BenchmarkBatchEuclideanDistances/BatchSize_10-8         	   65004	     17073 ns/op	      48 B/op	       1 allocs/op
+BenchmarkBatchEuclideanDistances/BatchSize_100-8        	    6968	    169882 ns/op	     416 B/op	       1 allocs/op
+BenchmarkBatchEuclideanDistances/BatchSize_100-8        	    7023	    172131 ns/op	     416 B/op	       1 allocs/op
+BenchmarkBatchEuclideanDistances/BatchSize_100-8        	    6849	    171573 ns/op	     416 B/op	       1 allocs/op
+BenchmarkBatchEuclideanDistances/BatchSize_1000-8       	    2846	    440881 ns/op	    9603 B/op	      21 allocs/op
+BenchmarkBatchEuclideanDistances/BatchSize_1000-8       	    2611	    440900 ns/op	    9600 B/op	      21 allocs/op
+BenchmarkBatchEuclideanDistances/BatchSize_1000-8       	    2469	    452025 ns/op	    9600 B/op	      21 allocs/op
+BenchmarkBatchEuclideanDistances/BatchSize_10000-8      	     300	   4101488 ns/op	   83328 B/op	      21 allocs/op
+BenchmarkBatchEuclideanDistances/BatchSize_10000-8      	     294	   4076578 ns/op	   83328 B/op	      21 allocs/op
+BenchmarkBatchEuclideanDistances/BatchSize_10000-8      	     278	   4060509 ns/op	   83328 B/op	      21 allocs/op
+BenchmarkCacheOptimizedVectorSet/CacheOptimized-8       	     694	   1718387 ns/op	    4096 B/op	       1 allocs/op
+BenchmarkCacheOptimizedVectorSet/CacheOptimized-8       	     704	   1734257 ns/op	    4096 B/op	       1 allocs/op
+BenchmarkCacheOptimizedVectorSet/CacheOptimized-8       	     693	   1711124 ns/op	    4096 B/op	       1 allocs/op
+BenchmarkCacheOptimizedVectorSet/RegularVectors-8       	     700	   1724123 ns/op	    4096 B/op	       1 allocs/op
+BenchmarkCacheOptimizedVectorSet/RegularVectors-8       	     702	   1713384 ns/op	    4096 B/op	       1 allocs/op
+BenchmarkCacheOptimizedVectorSet/RegularVectors-8       	     693	   1786698 ns/op	    4096 B/op	       1 allocs/op
+BenchmarkUnsafeVectorOperations/SafeEuclidean-8         	  679276	      1774 ns/op	       0 B/op	       0 allocs/op
+BenchmarkUnsafeVectorOperations/SafeEuclidean-8         	  652857	      1698 ns/op	       0 B/op	       0 allocs/op
+BenchmarkUnsafeVectorOperations/SafeEuclidean-8         	  635146	      1698 ns/op	       0 B/op	       0 allocs/op
+BenchmarkUnsafeVectorOperations/UnsafeEuclidean-8       	 8054618	       149.5 ns/op	       0 B/op	       0 allocs/op
+BenchmarkUnsafeVectorOperations/UnsafeEuclidean-8       	 8051458	       148.8 ns/op	       0 B/op	       0 allocs/op
+BenchmarkUnsafeVectorOperations/UnsafeEuclidean-8       	 8056756	       150.5 ns/op	       0 B/op	       0 allocs/op
+BenchmarkTopKSelection/Dataset_1000_K_10-8              	    2809	    496212 ns/op	    9602 B/op	      21 allocs/op
+BenchmarkTopKSelection/Dataset_1000_K_10-8              	    2629	    491982 ns/op	    9600 B/op	      21 allocs/op
+BenchmarkTopKSelection/Dataset_1000_K_10-8              	    2430	    506544 ns/op	    9600 B/op	      21 allocs/op
+BenchmarkTopKSelection/Dataset_1000_K_100-8             	    2552	    459807 ns/op	    9600 B/op	      21 allocs/op
+BenchmarkTopKSelection/Dataset_1000_K_100-8             	    2733	    442078 ns/op	    9600 B/op	      21 allocs/op
+BenchmarkTopKSelection/Dataset_1000_K_100-8             	    2532	    467649 ns/op	    9600 B/op	      21 allocs/op
+BenchmarkTopKSelection/Dataset_10000_K_10-8             	     290	   4141404 ns/op	   83328 B/op	      21 allocs/op
+BenchmarkTopKSelection/Dataset_10000_K_10-8             	     294	   4148866 ns/op	   83328 B/op	      21 allocs/op
+BenchmarkTopKSelection/Dataset_10000_K_10-8             	     253	   4479721 ns/op	   83328 B/op	      21 allocs/op
+BenchmarkTopKSelection/Dataset_10000_K_100-8            	     276	   4197886 ns/op	   83328 B/op	      21 allocs/op
+BenchmarkTopKSelection/Dataset_10000_K_100-8            	     291	   4290791 ns/op	   83328 B/op	      21 allocs/op
+BenchmarkTopKSelection/Dataset_10000_K_100-8            	     242	   4331957 ns/op	   83328 B/op	      21 allocs/op
+BenchmarkPrecomputedDistanceMatrix/ComputeMatrix-8      	      27	  38128654 ns/op	  499744 B/op	       2 allocs/op
+BenchmarkPrecomputedDistanceMatrix/ComputeMatrix-8      	      30	  37904099 ns/op	  499744 B/op	       2 allocs/op
+BenchmarkPrecomputedDistanceMatrix/ComputeMatrix-8      	      31	  39864110 ns/op	  499744 B/op	       2 allocs/op
+BenchmarkPrecomputedDistanceMatrix/MatrixLookup-8       	597049538	         2.000 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPrecomputedDistanceMatrix/MatrixLookup-8       	588405351	         1.969 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPrecomputedDistanceMatrix/MatrixLookup-8       	587187086	         2.059 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPrecomputedDistanceMatrix/DirectComputation-8  	 3908737	       332.2 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPrecomputedDistanceMatrix/DirectComputation-8  	 3803071	       306.9 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPrecomputedDistanceMatrix/DirectComputation-8  	 3676177	       304.2 ns/op	       0 B/op	       0 allocs/op
+BenchmarkComparisonWithNaive/UrjjaOptimized-8           	    2698	    489775 ns/op	    9600 B/op	      21 allocs/op
+BenchmarkComparisonWithNaive/UrjjaOptimized-8           	    2544	    472931 ns/op	    9600 B/op	      21 allocs/op
+BenchmarkComparisonWithNaive/UrjjaOptimized-8           	    2277	    461545 ns/op	    9600 B/op	      21 allocs/op
+BenchmarkComparisonWithNaive/NaiveLoop-8                	    1680	    713015 ns/op	    4096 B/op	       1 allocs/op
+BenchmarkComparisonWithNaive/NaiveLoop-8                	    1646	    710071 ns/op	    4096 B/op	       1 allocs/op
+BenchmarkComparisonWithNaive/NaiveLoop-8                	    1690	    707520 ns/op	    4096 B/op	       1 allocs/op
+BenchmarkMemoryAllocation/VectorPool-8                  	 1696641	       711.2 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMemoryAllocation/VectorPool-8                  	 1690944	       714.9 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMemoryAllocation/VectorPool-8                  	 1689788	       714.3 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMemoryAllocation/DirectAllocation-8            	 3271807	       363.8 ns/op	    3072 B/op	       1 allocs/op
+BenchmarkMemoryAllocation/DirectAllocation-8            	 3253125	       363.4 ns/op	    3072 B/op	       1 allocs/op
+BenchmarkMemoryAllocation/DirectAllocation-8            	 3304226	       369.2 ns/op	    3072 B/op	       1 allocs/op
+BenchmarkMemoryAllocation/CacheOptimizedSet-8           	 1000000	      5835 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMemoryAllocation/CacheOptimizedSet-8           	 2657090	     37711 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMemoryAllocation/CacheOptimizedSet-8           	 1000000	     26642 ns/op	       0 B/op	       0 allocs/op
+BenchmarkTortureTestPerformance/ConcurrentDistanceCalculations-8         	    2574	    470223 ns/op	   20818 B/op	      31 allocs/op
+BenchmarkTortureTestPerformance/ConcurrentDistanceCalculations-8         	    2792	    466730 ns/op	   20818 B/op	      31 allocs/op
+BenchmarkTortureTestPerformance/ConcurrentDistanceCalculations-8         	    2628	    468041 ns/op	   20821 B/op	      31 allocs/op
+BenchmarkEuclideanDistance-8                                             	  686787	      1706 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEuclideanDistance-8                                             	  702400	      1770 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEuclideanDistance-8                                             	  671739	      1772 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEuclideanDistancePure-8                                         	 5378869	       223.2 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEuclideanDistancePure-8                                         	 5401689	       219.5 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEuclideanDistancePure-8                                         	 5626285	       213.8 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCosineDistance-8                                                	  690019	      1734 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCosineDistance-8                                                	  689904	      1728 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCosineDistance-8                                                	  683242	      1730 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCosineDistancePure-8                                            	 1725151	       702.6 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCosineDistancePure-8                                            	 1717774	       743.8 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCosineDistancePure-8                                            	 1591737	       713.6 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDotProduct-8                                                    	 5443378	       217.8 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDotProduct-8                                                    	 5611986	       213.4 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDotProduct-8                                                    	 5613180	       214.9 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDotProductPure-8                                                	 5634391	       213.7 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDotProductPure-8                                                	 5633404	       213.1 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDotProductPure-8                                                	 5478885	       212.7 ns/op	       0 B/op	       0 allocs/op
+BenchmarkNormalize-8                                                     	 1000000	      1513 ns/op	       0 B/op	       0 allocs/op
+BenchmarkNormalize-8                                                     	 1000000	      1041 ns/op	       0 B/op	       0 allocs/op
+BenchmarkNormalize-8                                                     	 1000000	      1046 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBatchDistance_Euclidean-8                                       	     702	   1706918 ns/op	    4096 B/op	       1 allocs/op
+BenchmarkBatchDistance_Euclidean-8                                       	     702	   1708210 ns/op	    4096 B/op	       1 allocs/op
+BenchmarkBatchDistance_Euclidean-8                                       	     679	   1704215 ns/op	    4096 B/op	       1 allocs/op
+BenchmarkBatchDistance_Cosine-8                                          	     682	   1752104 ns/op	    4096 B/op	       1 allocs/op
+BenchmarkBatchDistance_Cosine-8                                          	     688	   1755368 ns/op	    4096 B/op	       1 allocs/op
+BenchmarkBatchDistance_Cosine-8                                          	     680	   1736368 ns/op	    4096 B/op	       1 allocs/op
+BenchmarkBatchDistance_DotProduct-8                                      	    5194	    217231 ns/op	    4096 B/op	       1 allocs/op
+BenchmarkBatchDistance_DotProduct-8                                      	    5524	    216622 ns/op	    4096 B/op	       1 allocs/op
+BenchmarkBatchDistance_DotProduct-8                                      	    5530	    217548 ns/op	    4096 B/op	       1 allocs/op
+BenchmarkEuclideanDistance_128D-8                                        	 4003604	       303.4 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEuclideanDistance_128D-8                                        	 3939308	       303.5 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEuclideanDistance_128D-8                                        	 3941966	       298.5 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEuclideanDistance_384D-8                                        	 1398660	       852.6 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEuclideanDistance_384D-8                                        	 1400505	       850.3 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEuclideanDistance_384D-8                                        	 1398451	       850.0 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEuclideanDistance_768D-8                                        	  704458	      1694 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEuclideanDistance_768D-8                                        	  698010	      1680 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEuclideanDistance_768D-8                                        	  712680	      1704 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEuclideanDistance_1536D-8                                       	  355316	      3421 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEuclideanDistance_1536D-8                                       	  341973	      3463 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEuclideanDistance_1536D-8                                       	  351552	      3371 ns/op	       0 B/op	       0 allocs/op
+BenchmarkVectorPool-8                                                    	 2477812	       482.4 ns/op	       0 B/op	       0 allocs/op
+BenchmarkVectorPool-8                                                    	 2326738	       476.1 ns/op	       0 B/op	       0 allocs/op
+BenchmarkVectorPool-8                                                    	 2527390	       477.0 ns/op	       0 B/op	       0 allocs/op
+BenchmarkVectorAllocation-8                                              	1000000000	         0.2668 ns/op	       0 B/op	       0 allocs/op
+BenchmarkVectorAllocation-8                                              	1000000000	         0.2690 ns/op	       0 B/op	       0 allocs/op
+BenchmarkVectorAllocation-8                                              	1000000000	         0.2666 ns/op	       0 B/op	       0 allocs/op
+BenchmarkConcurrentEuclideanDistance-8                                   	  391094	      3207 ns/op	       0 B/op	       0 allocs/op
+BenchmarkConcurrentEuclideanDistance-8                                   	  379020	      3141 ns/op	       0 B/op	       0 allocs/op
+BenchmarkConcurrentEuclideanDistance-8                                   	  355674	      3158 ns/op	       0 B/op	       0 allocs/op
+BenchmarkConcurrentCosineDistance-8                                      	  355482	      3385 ns/op	       0 B/op	       0 allocs/op
+BenchmarkConcurrentCosineDistance-8                                      	  335358	      3385 ns/op	       0 B/op	       0 allocs/op
+BenchmarkConcurrentCosineDistance-8                                      	  357507	      3543 ns/op	       0 B/op	       0 allocs/op
+BenchmarkNaiveLinearSearch-8                                             	     667	   1766776 ns/op	       0 B/op	       0 allocs/op
+BenchmarkNaiveLinearSearch-8                                             	     680	   1756091 ns/op	       0 B/op	       0 allocs/op
+BenchmarkNaiveLinearSearch-8                                             	     675	   1770475 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBatchLinearSearch-8                                             	     678	   1771765 ns/op	    4096 B/op	       1 allocs/op
+BenchmarkBatchLinearSearch-8                                             	     679	   1755483 ns/op	    4096 B/op	       1 allocs/op
+BenchmarkBatchLinearSearch-8                                             	     681	   1771022 ns/op	    4096 B/op	       1 allocs/op
+BenchmarkSparseVector-8                                                  	  682123	      1760 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSparseVector-8                                                  	  685090	      1737 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSparseVector-8                                                  	  669483	      1722 ns/op	       0 B/op	       0 allocs/op
+BenchmarkNormalizedVectors-8                                             	 5607801	       217.1 ns/op	       0 B/op	       0 allocs/op
+BenchmarkNormalizedVectors-8                                             	 5292856	       220.4 ns/op	       0 B/op	       0 allocs/op
+BenchmarkNormalizedVectors-8                                             	 5449428	       221.4 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCPUFeatures-8                                                   	1000000000	         0.2766 ns/op	       0 B/op	       0 allocs/op
+--- BENCH: BenchmarkCPUFeatures-8
+    vector_bench_test.go:406: CPU Features:
+    vector_bench_test.go:407: AVX2: false
+    vector_bench_test.go:408: AVX512: false
+    vector_bench_test.go:406: CPU Features:
+    vector_bench_test.go:407: AVX2: false
+    vector_bench_test.go:408: AVX512: false
+    vector_bench_test.go:406: CPU Features:
+    vector_bench_test.go:407: AVX2: false
+    vector_bench_test.go:408: AVX512: false
+    vector_bench_test.go:406: CPU Features:
+	... [output truncated]
+BenchmarkCPUFeatures-8                                                   	1000000000	         0.2772 ns/op	       0 B/op	       0 allocs/op
+--- BENCH: BenchmarkCPUFeatures-8
+    vector_bench_test.go:406: CPU Features:
+    vector_bench_test.go:407: AVX2: false
+    vector_bench_test.go:408: AVX512: false
+    vector_bench_test.go:406: CPU Features:
+    vector_bench_test.go:407: AVX2: false
+    vector_bench_test.go:408: AVX512: false
+    vector_bench_test.go:406: CPU Features:
+    vector_bench_test.go:407: AVX2: false
+    vector_bench_test.go:408: AVX512: false
+    vector_bench_test.go:406: CPU Features:
+	... [output truncated]
+BenchmarkCPUFeatures-8                                                   	1000000000	         0.2750 ns/op	       0 B/op	       0 allocs/op
+--- BENCH: BenchmarkCPUFeatures-8
+    vector_bench_test.go:406: CPU Features:
+    vector_bench_test.go:407: AVX2: false
+    vector_bench_test.go:408: AVX512: false
+    vector_bench_test.go:406: CPU Features:
+    vector_bench_test.go:407: AVX2: false
+    vector_bench_test.go:408: AVX512: false
+    vector_bench_test.go:406: CPU Features:
+    vector_bench_test.go:407: AVX2: false
+    vector_bench_test.go:408: AVX512: false
+    vector_bench_test.go:406: CPU Features:
+	... [output truncated]
+PASS
+ok  	github.com/adarshkumardalai/urjja/pkg/vector	384.333s
