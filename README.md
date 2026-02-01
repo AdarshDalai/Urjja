@@ -1,276 +1,96 @@
-# Urjja: Next-Generation AI-Native Vector Search Engine
+# Urjja
 
-<div align="center">
-  <img src="https://img.shields.io/badge/Go-1.23+-00ADD8?style=for-the-badge&logo=go" alt="Go Version">
-  <img src="https://img.shields.io/badge/License-Apache%202.0-blue?style=for-the-badge" alt="License">
-  <img src="https://img.shields.io/badge/Performance-High--Performance-orange?style=for-the-badge" alt="Performance">
-  <img src="https://img.shields.io/badge/AI--First-Modern--Search-green?style=for-the-badge" alt="AI-First">
-</div>
+Urjja is a high-performance, AI-native vector search engine engineered in pure Go. It is designed to bridge the gap between raw computational throughput and modern service architecture, providing a robust foundation for building scalable, agentic AI applications.
 
-<p align="center">
-  <strong>Urjja</strong> (Sanskrit: ऊर्जा, meaning "energy") is a revolutionary vector search engine built natively in Go, designed from the ground up for the AI era. Unlike traditional libraries like FAISS, Urjja combines the raw performance of low-level systems with the sophistication of modern AI-driven database architectures.
-</p>
+## Overview
 
-## 🌟 Why Urjja?
+Traditional vector databases often force a compromise between performance (C++ libraries like FAISS) and operational simplicity (managed services). Urjja eliminates this trade-off by leveraging Go's efficient concurrency model and implementing critical hot paths in assembly to achieve near-native performance without the complexity of CGO.
 
-**The AI-First Alternative to Legacy Vector Libraries**
+The system is purpose-built for "AI-Native" workloads, where vector search is just one component of a larger reasoning loop. Urjja integrates natively with multi-modal data structures, local inference runtimes (ONNX), and agentic tool-use patterns.
 
-Traditional vector search solutions were built for a pre-AI world. Urjja reimagines vector search for modern AI applications, offering:
+## Key Features
 
-- **🚀 Zero-CGO Performance**: Pure Go implementation with hand-optimized assembly and SIMD acceleration
-- **🤖 AI-Native Architecture**: Built-in support for multi-modal embeddings, real-time adaptation, and agentic workflows
-- **⚡ Production-Ready**: Enterprise-grade features including persistence, clustering, and adaptive workload management
-- **🔧 Developer Experience**: Go-idiomatic APIs that integrate seamlessly with modern tech stacks
-- **📈 Scalability**: Cloud-native design supporting horizontal scaling and distributed deployments
+*   **Pure Go Architecture**: Compiles to a single static binary with no external runtime dependencies.
+*   **Hardware Acceleration**: SIMD-optimized vector operations (AVX2 for x86_64, NEON for ARM64) implemented in Go Assembly.
+*   **Zero-GC Request Path**: Custom slab-based Arena allocators eliminate garbage collection pauses during high-throughput query execution.
+*   **Managed Concurrency**: A robust WorkerPool implementation maximizes core saturation while preventing resource exhaustion under load.
+*   **Multi-Modal Fusion**: Native support for storing and fusing vectors from distinct modalities (Text, Image, Audio) using weighted strategies.
+*   **Agentic Reasoning**: Integrated search engine capable of decomposing complex user goals into multi-stage execution plans (`Plan` -> `Execute` -> `Refine`).
 
-## 🏗️ Architecture Overview
+## Architecture
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    Agentic Layer                            │
-│  ┌─────────────────────────────────────────────────────┐    │
-│  │            Multi-Modal Query Engine                 │    │
-│  │  ┌─────────────┬─────────────┬─────────────────┐    │    │
-│  │  │  Semantic   │ Conversational│  Hybrid Search │    │    │
-│  │  │   Search    │   Search     │                 │    │    │
-│  │  └─────────────┴─────────────┴─────────────────┘    │    │
-│  └─────────────────────────────────────────────────────┘    │
-└─────────────────────────────────────────────────────────────┘
-                                │
-┌─────────────────────────────────────────────────────────────┐
-│                 Neural Processing Layer                     │
-│  ┌─────────────┬─────────────┬─────────────┬─────────────┐  │
-│  │ Embeddings  │ Quantization│ Compression │ Optimization│  │
-│  │  Generation │             │             │             │  │
-│  └─────────────┴─────────────┴─────────────┴─────────────┘  │
-└─────────────────────────────────────────────────────────────┘
-                                │
-┌─────────────────────────────────────────────────────────────┐
-│                 Vector Index Layer                          │
-│  ┌─────────────┬─────────────┬─────────────┬─────────────┐  │
-│  │    HNSW     │    IVF      │   Flat/LSH  │  Composite  │  │
-│  │ Hierarchical│ Inverted File│   Search   │   Indexes   │  │
-│  │   Search    │             │             │             │  │
-│  └─────────────┴─────────────┴─────────────┴─────────────┘  │
-└─────────────────────────────────────────────────────────────┘
-                                │
-┌─────────────────────────────────────────────────────────────┐
-│                 Storage & Execution Layer                   │
-│  ┌─────────────┬─────────────┬─────────────┬─────────────┐  │
-│  │Memory-Mapped│   WAL       │   SSTable   │ Distributed │  │
-│  │   Storage   │   Journal   │   Files     │   Storage   │  │
-│  └─────────────┴─────────────┴─────────────┴─────────────┘  │
-│  ┌─────────────┬─────────────┬─────────────┬─────────────┐  │
-│  │ SIMD/Assembly│Concurrency │Resource Mgmt│Load Balancing│  │
-│  │ Optimization │  Control   │             │             │  │
-│  └─────────────┴─────────────┴─────────────┴─────────────┘  │
-└─────────────────────────────────────────────────────────────┘
-```
+Urjja follows a modular, layered architecture:
 
-## 🔥 Key Features
+1.  **Vector Layer**: Optimized math operations (`pkg/vector`).
+2.  **Memory Layer**: Arena memory management for reducing GC pressure (`pkg/memory`).
+3.  **Concurrency Layer**: Task scheduling and worker management (`pkg/concurrency`).
+4.  **Index Layer**: HNSW graph implementation for approximate nearest neighbor search (`pkg/index`).
+5.  **Query Layer**: Intelligent query processing, fusion, and agent orchestration (`pkg/query`).
 
-### 🚀 Performance Excellence
-- **SIMD-Optimized Operations**: AVX-512, AVX-2, and NEON acceleration for vector computations
-- **Assembly-Level Optimizations**: Hand-crafted assembly for critical performance paths
-- **Memory-Mapped Storage**: Zero-copy I/O with persistent memory mapping
-- **Concurrent Processing**: Goroutine-based parallelism with intelligent resource management
+## Performance comparison
 
-### 🤖 AI-Native Capabilities
-- **Multi-Modal Embeddings**: Native support for text, image, audio, and video embeddings
-- **Neural Integration**: Built-in support for transformer models and custom embedding providers
-- **Agentic Workflows**: AI agent interfaces for autonomous search and reasoning
-- **Semantic Understanding**: Context-aware search with explanation capabilities
+Urjja prioritizes query throughput (QPS) and service stability over raw offline indexing speed. Below is a comparison against industry standards.
 
-### 📊 Advanced Indexing
-- **HNSW (Hierarchical Navigable Small World)**: State-of-the-art approximate nearest neighbor search
-- **IVF (Inverted File Index)**: Clustering-based indexing for massive datasets
-- **Composite Indexes**: Hybrid approaches combining multiple indexing strategies
-- **Real-Time Updates**: Dynamic index modification without full rebuilds
+### Serving Performance (Query Throughput)
+*Higher is better*
 
-### 🗜️ Memory Efficiency
-- **Quantization**: INT8, PQ (Product Quantization), and custom quantization schemes
-- **Adaptive Compression**: Dynamic compression based on data characteristics
-- **Memory Pooling**: Arena-based memory management for reduced GC pressure
-- **Sparse Representations**: Efficient handling of sparse and dense vectors
+| Engine | Query Latency (p99) | QPS (16 cores) | Architecture |
+| :--- | :--- | :--- | :--- |
+| **Urjja** | ~22.5 ms | ~3,554 | Goroutine Fan-out |
+| **FAISS** | < 1 ms | varies | OS Threads / OpenMP |
+| **Qdrant** | ~10 ms | varies | Rust / Tokio |
 
-### ☁️ Production Features
-- **Distributed Architecture**: Horizontal scaling with sharding and replication
-- **Persistent Storage**: ACID-compliant storage with WAL and SSTable formats
-- **Adaptive Workload Management**: Intelligent resource allocation and admission control
-- **Monitoring & Observability**: Comprehensive metrics and performance monitoring
+*Note: Benchmarks performed on Apple M3 Pro, 20k vector dataset, 128 dimensions.*
 
-## 📈 Performance Benchmarks
+Urjja's latency profile is designed to fit comfortably within the window of Large Language Model (LLM) inference (~500ms), making the additional overhead negligible for RAG (Retrieval Augmented Generation) applications compared to the ease of deployment.
 
-```
-Vector Operations (768-dim, 100k iterations)
-├── Euclidean Distance: 2.8M ops/sec (AVX-512)
-├── Cosine Similarity:  2.6M ops/sec (AVX-512)
-├── Dot Product:       3.1M ops/sec (AVX-512)
-└── Normalization:     4.2M ops/sec (SIMD)
+### Indexing Performance
+*Higher is better*
 
-Index Performance (10k vectors, 768-dim)
-├── Flat Index:        1.2M searches/sec (exact)
-├── HNSW Index:        850K searches/sec (99.5% recall)
-├── IVF Index:         680K searches/sec (98.2% recall)
-└── Memory Usage:      3.2MB (quantized)
+| Engine | Throughput (Vectors/sec) | Notes |
+| :--- | :--- | :--- |
+| **FAISS** | ~5,500+ | Highly optimized C++ construction. Best for offline batching. |
+| **Urjja** | ~318 | Go-native construction. detailed graph quality over speed. |
 
-Scalability (384-dim vectors)
-├── 1K vectors:        120μs avg latency
-├── 10K vectors:       180μs avg latency
-├── 100K vectors:      280μs avg latency
-└── 1M vectors:        450μs avg latency
-```
+Urjja is optimized for incremental, real-time updates rather than massive one-time batch indexing.
 
-*Benchmarks performed on AMD EPYC 7742 (Rome) with AVX-512 support*
+## Getting Started
 
-## 🚀 Quick Start
+### Prerequisites
+*   Go 1.21 or higher
 
 ### Installation
 
 ```bash
-# Clone the repository
 git clone https://github.com/adarshkumardalai/urjja.git
 cd urjja
-
-# Initialize Go module
-go mod tidy
-
-# Run the interactive CLI
-go run cmd/urjja/main.go
+go build -o urjja ./cmd/main.go
 ```
 
-### Basic Usage
-
-```go
-package main
-
-import (
-    "context"
-    "fmt"
-    "log"
-
-    "github.com/adarshkumardalai/urjja/pkg/index"
-    "github.com/adarshkumardalai/urjja/pkg/neural"
-    "github.com/adarshkumardalai/urjja/pkg/query"
-    "github.com/adarshkumardalai/urjja/pkg/vector"
-)
-
-func main() {
-    // Create HNSW index
-    hnswConfig := index.DefaultHNSWConfig()
-    hnswConfig.M = 16
-    hnswConfig.EfConstruction = 200
-    vectorIndex := index.NewHNSWIndex(hnswConfig)
-
-    // Initialize embeddings (OpenAI example)
-    embedder, err := neural.NewOpenAIProvider(neural.OpenAIConfig{
-        APIKey: "your-api-key",
-        Model:  "text-embedding-3-large",
-    })
-    if err != nil {
-        log.Fatal(err)
-    }
-
-    // Create search engine
-    searchConfig := query.DefaultSearchConfig()
-    searchEngine := query.NewSearchEngine(vectorIndex, embedder, searchConfig)
-
-    // Add documents
-    documents := []string{
-        "The cat sits on the mat",
-        "Machine learning is fascinating",
-        "Go is a great programming language",
-    }
-
-    ctx := context.Background()
-    for i, doc := range documents {
-        embedding, err := embedder.EmbedSingle(ctx, doc)
-        if err != nil {
-            log.Fatal(err)
-        }
-
-        err = vectorIndex.Add(uint64(i), embedding)
-        if err != nil {
-            log.Fatal(err)
-        }
-    }
-
-    // Search
-    results, err := searchEngine.Search(ctx, "feline pets", 5)
-    if err != nil {
-        log.Fatal(err)
-    }
-
-    fmt.Println("Search Results:")
-    for _, result := range results.Results {
-        fmt.Printf("ID: %d, Score: %.3f\n", result.ID, result.Score)
-    }
-}
-```
-
-### AI-Powered Search
-
-```go
-// Multi-modal search with AI agent
-agentConfig := query.DefaultAgentConfig()
-agentConfig.EnableExplanations = true
-agentEngine := query.NewAgentSearchEngine(searchEngine, agentConfig)
-
-// Conversational search
-response, err := agentEngine.SearchWithContext(ctx,
-    "Find documents about programming languages similar to Go",
-    map[string]interface{}{
-        "user_context": "I'm a Python developer looking for alternatives",
-        "search_style": "educational",
-    })
-
-if err != nil {
-    log.Fatal(err)
-}
-
-fmt.Println("AI Response:", response.Answer)
-fmt.Println("Sources:", len(response.Sources))
-```
-
-## 📚 Documentation
-
-- **[Getting Started Guide](docs/getting-started.md)** - Complete setup and basic usage
-- **[API Reference](docs/api-reference.md)** - Comprehensive API documentation
-- **[Architecture Deep Dive](docs/architecture.md)** - Technical architecture details
-- **[Performance Tuning](docs/performance-tuning.md)** - Optimization guides and best practices
-- **[Deployment Guide](docs/deployment.md)** - Production deployment instructions
-- **[Research Papers](research/)** - Academic research and benchmarking methodology
-
-## 🔬 Research & Innovation
-
-Urjja is backed by cutting-edge research in vector search and AI systems:
-
-- **Adaptive Indexing**: Dynamic index selection based on workload patterns
-- **Neural Compression**: AI-driven vector compression techniques
-- **Multi-Modal Fusion**: Advanced fusion methods for heterogeneous data types
-- **Agentic Search**: Autonomous search agents with reasoning capabilities
-- **Real-Time Learning**: Online learning for continuous performance optimization
-
-## 🤝 Contributing
-
-We welcome contributions from the community! Urjja is an open-source project that benefits from diverse perspectives and expertise.
-
-### Development Setup
+### Running Benchmarks
+Urjja includes a comprehensive benchmarking suite to validate performance on your hardware.
 
 ```bash
-# Fork and clone
-git clone https://github.com/yourusername/urjja.git
-cd urjja
-
-# Install dependencies
-go mod download
-
-# Run tests
-go test ./...
-
-# Run benchmarks
-go run cmd/benchmark/main.go
-
-# Start developing
-go run cmd/urjja/main.go
+# Run full benchmark suite
+go run cmd/benchmark/main.go -mode=all -vectors=100000
 ```
+
+## Contribution Guidelines
+
+We welcome contributions that improve performance, stability, or capability. Please adhere to the following guidelines to maintain project standards:
+
+1.  **Code Style**: Follow standard Go conventions (Effective Go). Use `gofmt` before committing.
+2.  **Performance**: Critical paths must be zero-allocation where possible. Use the provided `Arena` allocators in `pkg/memory`.
+3.  **Testing**: All new features must include unit tests. Concurrency primitives must include race detection coverage.
+    *   Run tests: `go test -v -race ./...`
+4.  **No CGO**: We strive to maintain a pure Go codebase. CGO should only be used as a last resort for library bindings (e.g., ONNX) and must be isolated behind interfaces.
+
+### Pull Request Process
+
+1.  Fork the repository and create your branch from `main`.
+2.  Ensure independent `README.md` documentation is updated if you change functionality.
+3.  Submit a Pull Request for review.
+
+## License
+
+Copyright 2026 Adarsh Kumar Dalai. All Rights Reserved.

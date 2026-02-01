@@ -1,301 +1,182 @@
-// Package memory provides advanced memory management capabilities for high-performance
-// vector operations, including arena allocation and NUMA-aware memory strategies.
 package memory
 
 import (
-	"fmt"
-	"runtime"
 	"sync"
-	"sync/atomic"
 	"unsafe"
 )
 
-// Arena provides arena-based memory allocation for zero-GC hot paths
-// This is crucial for maintaining consistent latency in vector operations
+// Arena provides fast, efficient memory allocation for request-scoped data.
+// It allocates large chunks of memory and serves small allocations from them,
+// reducing GC pressure and improving cache locality.
+// NOT THREAD-SAFE: An Arena instance should be used by a single goroutine (or protected by a lock).
 type Arena struct {
-	// Memory blocks
-	blocks    [][]byte
-	blockSize int64
-
-	// Current allocation state
-	current    int64 // Current block index
-	offset     int64 // Offset within current block
-	totalBytes int64 // Total allocated bytes
-	allocCount int64 // Number of allocations
-
-	// Configuration
-	maxBlocks int
-	alignment int // Memory alignment for SIMD operations
-
-	// Thread safety
-	mu sync.Mutex
-
-	// Statistics for monitoring
-	stats ArenaStats
+	chunks    [][]byte
+	curChunk  []byte
+	chunkSize int
+	totalUsed int
 }
 
-// ArenaStats provides allocation statistics
-type ArenaStats struct {
-	TotalAllocated int64 // Total bytes allocated
-	ActiveBlocks   int   // Number of active blocks
-	Allocations    int64 // Number of allocation calls
-	Resets         int64 // Number of arena resets
-	MemoryWasted   int64 // Bytes wasted due to alignment/fragmentation
-}
+const (
+	// DefaultChunkSize is 64KB, a reasonable default for standard requests
+	DefaultChunkSize = 64 * 1024
+)
 
-// ArenaConfig holds configuration for arena allocation
-type ArenaConfig struct {
-	InitialBlockSize int     // Initial block size in bytes
-	MaxBlocks        int     // Maximum number of blocks
-	Alignment        int     // Memory alignment (must be power of 2)
-	GrowthFactor     float64 // Block size growth factor
-}
-
-// DefaultArenaConfig returns sensible defaults for vector operations
-func DefaultArenaConfig() ArenaConfig {
-	return ArenaConfig{
-		InitialBlockSize: 1024 * 1024, // 1MB initial blocks
-		MaxBlocks:        64,          // Up to 64 blocks
-		Alignment:        64,          // 64-byte alignment for AVX-512
-		GrowthFactor:     1.5,         // 50% growth per block
+// NewArena creates a new Arena with the specified chunk size.
+func NewArena(chunkSize int) *Arena {
+	if chunkSize <= 0 {
+		chunkSize = DefaultChunkSize
+	}
+	return &Arena{
+		chunks:    make([][]byte, 0, 4),
+		chunkSize: chunkSize,
+		curChunk:  make([]byte, chunkSize),
 	}
 }
 
-// NewArena creates a new arena allocator optimized for vector operations
-func NewArena(config ArenaConfig) (*Arena, error) {
-	if config.InitialBlockSize <= 0 {
-		return nil, fmt.Errorf("initial block size must be positive")
-	}
-	if config.MaxBlocks <= 0 {
-		return nil, fmt.Errorf("max blocks must be positive")
-	}
-	if config.Alignment <= 0 || (config.Alignment&(config.Alignment-1)) != 0 {
-		return nil, fmt.Errorf("alignment must be a positive power of 2")
-	}
-
-	arena := &Arena{
-		blocks:    make([][]byte, 0, config.MaxBlocks),
-		blockSize: int64(config.InitialBlockSize),
-		maxBlocks: config.MaxBlocks,
-		alignment: config.Alignment,
-	}
-
-	// Allocate first block
-	if err := arena.allocateNewBlock(); err != nil {
-		return nil, fmt.Errorf("failed to allocate initial block: %w", err)
-	}
-
-	return arena, nil
-}
-
-// Alloc allocates aligned memory from the arena
-// Returns nil if allocation fails (arena full or size too large)
-func (a *Arena) Alloc(size int) unsafe.Pointer {
+// Alloc allocates a slice of bytes of the given size.
+// The returned slice is valid until Reset() is called.
+func (a *Arena) Alloc(size int) []byte {
 	if size <= 0 {
 		return nil
 	}
 
-	// Ensure size is aligned
-	alignedSize := (size + a.alignment - 1) &^ (a.alignment - 1)
-
-	a.mu.Lock()
-	defer a.mu.Unlock()
-
-	// Check if current block has enough space
-	currentBlock := a.blocks[a.current]
-	needed := alignedSize
-
-	// Ensure the allocation start is aligned
-	currentOffset := a.offset
-	alignedOffset := (currentOffset + int64(a.alignment) - 1) &^ (int64(a.alignment) - 1)
-	wasted := alignedOffset - currentOffset
-
-	if alignedOffset+int64(needed) > int64(len(currentBlock)) {
-		// Need a new block
-		if int(a.current)+1 >= a.maxBlocks {
-			return nil // Arena is full
-		}
-
-		// Allocate new block if needed
-		if int(a.current)+1 >= len(a.blocks) {
-			if err := a.allocateNewBlock(); err != nil {
-				return nil
-			}
-		}
-
-		// Move to next block
-		a.current++
-		a.offset = 0
-		alignedOffset = 0
-		wasted = 0
-		currentBlock = a.blocks[a.current]
-
-		// Check if allocation fits in new block
-		if int64(needed) > int64(len(currentBlock)) {
-			return nil // Allocation too large for any block
-		}
+	// If request is larger than standard chunk size, allocate a dedicated chunk
+	if size > a.chunkSize {
+		largeChunk := make([]byte, size)
+		a.chunks = append(a.chunks, largeChunk)
+		a.totalUsed += size
+		return largeChunk
 	}
 
-	// Perform allocation
-	ptr := unsafe.Pointer(&currentBlock[alignedOffset])
-	a.offset = alignedOffset + int64(needed)
+	// If current chunk doesn't have enough space, allocate a new one
+	if len(a.curChunk)+size > cap(a.curChunk) {
+		a.chunks = append(a.chunks, a.curChunk)
+		a.curChunk = make([]byte, a.chunkSize)
+	}
 
-	// Update statistics
-	atomic.AddInt64(&a.totalBytes, int64(needed))
-	atomic.AddInt64(&a.allocCount, 1)
-	atomic.AddInt64(&a.stats.MemoryWasted, wasted)
-
-	return ptr
+	// Allocate from current chunk
+	return a.allocInternal(size)
 }
 
-// AllocFloat32 allocates aligned memory for float32 slice
+func (a *Arena) allocInternal(size int) []byte {
+	// Re-check capacity of current chunk relative to what we've "used"
+
+	if len(a.curChunk)+size > cap(a.curChunk) {
+		// Move full chunk to storage
+		a.chunks = append(a.chunks, a.curChunk)
+		// Create new chunk
+		a.curChunk = make([]byte, 0, a.chunkSize)
+	}
+
+	// 'Grow' the slice
+	prevLen := len(a.curChunk)
+	a.curChunk = a.curChunk[:prevLen+size]
+	result := a.curChunk[prevLen:]
+
+	a.totalUsed += size
+	return result
+}
+
+// AllocFloat32 allocates a slice of float32s.
 func (a *Arena) AllocFloat32(count int) []float32 {
-	if count <= 0 {
+	byteSize := count * 4
+	bytes := a.Alloc(byteSize)
+
+	if len(bytes) == 0 {
 		return nil
 	}
 
-	size := count * 4 // 4 bytes per float32
-	ptr := a.Alloc(size)
-	if ptr == nil {
+	// Correct unsafe conversion: get pointer to first element
+	ptr := unsafe.Pointer(&bytes[0])
+	return unsafe.Slice((*float32)(ptr), count)
+}
+
+// AllocUint64 allocates a slice of uint64s.
+func (a *Arena) AllocUint64(count int) []uint64 {
+	byteSize := count * 8
+	bytes := a.Alloc(byteSize)
+
+	if len(bytes) == 0 {
 		return nil
 	}
 
-	// Create slice header
-	return (*[1 << 30]float32)(ptr)[:count:count]
+	ptr := unsafe.Pointer(&bytes[0])
+	return unsafe.Slice((*uint64)(ptr), count)
 }
 
-// allocateNewBlock allocates a new memory block
-func (a *Arena) allocateNewBlock() error {
-	if len(a.blocks) >= a.maxBlocks {
-		return fmt.Errorf("maximum blocks reached")
-	}
-
-	// Calculate block size (grows with each block)
-	blockSize := a.blockSize
-	if len(a.blocks) > 0 {
-		blockSize = int64(float64(blockSize) * 1.5) // Growth factor
-	}
-
-	// Allocate block with OS pages alignment for better performance
-	block := make([]byte, blockSize)
-	a.blocks = append(a.blocks, block)
-
-	return nil
-}
-
-// Reset clears the arena and resets allocation pointers
-// This allows reuse of allocated memory without GC pressure
+// Reset clears the arena for reuse.
+// It retains the allocated memory chunks to avoid future allocations.
 func (a *Arena) Reset() {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-
-	a.current = 0
-	a.offset = 0
-	atomic.AddInt64(&a.stats.Resets, 1)
-
-	// Keep allocated blocks but reset usage
-	// This avoids deallocation and subsequent reallocation
-}
-
-// Stats returns current arena statistics
-func (a *Arena) Stats() ArenaStats {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-
-	stats := a.stats
-	stats.TotalAllocated = atomic.LoadInt64(&a.totalBytes)
-	stats.ActiveBlocks = len(a.blocks)
-	stats.Allocations = atomic.LoadInt64(&a.allocCount)
-
-	return stats
-}
-
-// Free is a no-op for arena allocators
-// Memory is reclaimed when the arena is reset or destroyed
-func (a *Arena) Free(ptr unsafe.Pointer) {
-	// No-op: arena allocators don't support individual frees
-}
-
-// Destroy releases all allocated memory
-func (a *Arena) Destroy() {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-
-	// Clear references to allow GC
-	a.blocks = nil
-
-	// Force GC to reclaim memory immediately
-	runtime.GC()
-}
-
-// NumaArena provides NUMA-aware arena allocation
-// This is crucial for multi-socket server performance
-type NumaArena struct {
-	arenas    []*Arena
-	nodeCount int
-	current   int64 // Current NUMA node (atomic)
-}
-
-// NewNumaArena creates a NUMA-aware arena allocator
-func NewNumaArena(config ArenaConfig) (*NumaArena, error) {
-	nodeCount := runtime.NumCPU() / 2 // Estimate NUMA nodes
-	if nodeCount < 1 {
-		nodeCount = 1
-	}
-	if nodeCount > 8 {
-		nodeCount = 8 // Reasonable upper bound
+	// Reset all stored chunks to length 0
+	for i := range a.chunks {
+		a.chunks[i] = a.chunks[i][:0]
 	}
 
-	numa := &NumaArena{
-		arenas:    make([]*Arena, nodeCount),
-		nodeCount: nodeCount,
+	// Recycle current chunk
+	if cap(a.curChunk) > 0 {
+		a.chunks = append(a.chunks, a.curChunk)
 	}
 
-	// Create one arena per NUMA node
-	for i := 0; i < nodeCount; i++ {
-		arena, err := NewArena(config)
-		if err != nil {
-			return nil, fmt.Errorf("failed to create arena for NUMA node %d: %w", i, err)
+	// Find a suitable chunk for reuse
+	foundIdx := -1
+	for i, c := range a.chunks {
+		if cap(c) >= a.chunkSize {
+			foundIdx = i
+			break
 		}
-		numa.arenas[i] = arena
 	}
 
-	return numa, nil
+	if foundIdx != -1 {
+		// Reuse this chunk
+		a.curChunk = a.chunks[foundIdx][:0]
+		// Remove from list
+		lastIdx := len(a.chunks) - 1
+		a.chunks[foundIdx] = a.chunks[lastIdx]
+		a.chunks = a.chunks[:lastIdx]
+	} else {
+		a.curChunk = make([]byte, 0, a.chunkSize)
+	}
+
+	a.totalUsed = 0
 }
 
-// Alloc allocates memory from the local NUMA node
-func (na *NumaArena) Alloc(size int) unsafe.Pointer {
-	// Simple round-robin allocation for now
-	// In production, this would use actual NUMA topology
-	node := atomic.AddInt64(&na.current, 1) % int64(na.nodeCount)
-	return na.arenas[node].Alloc(size)
+// TotalAllocated returns the total bytes allocated from the system.
+func (a *Arena) TotalAllocated() int {
+	total := cap(a.curChunk)
+	for _, c := range a.chunks {
+		total += cap(c)
+	}
+	return total
 }
 
-// AllocFloat32 allocates float32 slice from local NUMA node
-func (na *NumaArena) AllocFloat32(count int) []float32 {
-	node := atomic.AddInt64(&na.current, 1) % int64(na.nodeCount)
-	return na.arenas[node].AllocFloat32(count)
+// TotalUsed returns the number of bytes actually requested by the user.
+func (a *Arena) TotalUsed() int {
+	return a.totalUsed
 }
 
-// Reset resets all NUMA arenas
-func (na *NumaArena) Reset() {
-	for _, arena := range na.arenas {
-		arena.Reset()
+// ArenaPool manages a pool of Arenas to be reused across requests.
+type ArenaPool struct {
+	pool sync.Pool
+}
+
+// NewArenaPool creates a pool of arenas.
+func NewArenaPool(chunkSize int) *ArenaPool {
+	return &ArenaPool{
+		pool: sync.Pool{
+			New: func() interface{} {
+				return NewArena(chunkSize)
+			},
+		},
 	}
 }
 
-// Stats returns combined statistics from all NUMA nodes
-func (na *NumaArena) Stats() []ArenaStats {
-	stats := make([]ArenaStats, len(na.arenas))
-	for i, arena := range na.arenas {
-		stats[i] = arena.Stats()
-	}
-	return stats
+// Get retrieves an arena from the pool.
+func (p *ArenaPool) Get() *Arena {
+	return p.pool.Get().(*Arena)
 }
 
-// Destroy releases all arena memory
-func (na *NumaArena) Destroy() {
-	for _, arena := range na.arenas {
-		arena.Destroy()
-	}
+// Put resets the arena and returns it to the pool.
+func (p *ArenaPool) Put(a *Arena) {
+	a.Reset()
+	p.pool.Put(a)
 }

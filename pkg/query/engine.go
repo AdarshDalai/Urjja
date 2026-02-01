@@ -5,11 +5,13 @@ package query
 import (
 	"context"
 	"fmt"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/adarshkumardalai/urjja/pkg/concurrency"
 	"github.com/adarshkumardalai/urjja/pkg/index"
 	"github.com/adarshkumardalai/urjja/pkg/neural"
 	"github.com/adarshkumardalai/urjja/pkg/vector"
@@ -25,7 +27,8 @@ type SearchEngine struct {
 	config SearchConfig
 
 	// Caching and optimization
-	cache *QueryCache
+	cache      *QueryCache
+	workerPool *concurrency.WorkerPool
 }
 
 // SearchConfig holds configuration for the search engine
@@ -93,9 +96,10 @@ type CacheEntry struct {
 // NewSearchEngine creates a new AI-powered search engine
 func NewSearchEngine(index index.VectorIndex, embedder neural.EmbeddingProvider, config SearchConfig) *SearchEngine {
 	engine := &SearchEngine{
-		index:    index,
-		embedder: embedder,
-		config:   config,
+		index:      index,
+		embedder:   embedder,
+		config:     config,
+		workerPool: concurrency.NewWorkerPool(runtime.NumCPU() * 2), // Allow more workers for I/O bound embedding
 	}
 
 	if config.EnableCache {
@@ -106,6 +110,13 @@ func NewSearchEngine(index index.VectorIndex, embedder neural.EmbeddingProvider,
 	}
 
 	return engine
+}
+
+// Close releases resources used by the SearchEngine
+func (se *SearchEngine) Close() {
+	if se.workerPool != nil {
+		se.workerPool.Stop()
+	}
 }
 
 // Search performs semantic search using AI embeddings
@@ -283,22 +294,23 @@ func (se *SearchEngine) BatchSearch(ctx context.Context, queries []string, optio
 	responses := make([]*SearchResponse, len(queries))
 	errors := make([]error, len(queries))
 
-	// Process queries in parallel with limited concurrency
-	semaphore := make(chan struct{}, 10) // Limit to 10 concurrent queries
 	var wg sync.WaitGroup
+	wg.Add(len(queries))
 
 	for i, query := range queries {
-		wg.Add(1)
-		go func(index int, q string) {
+		// Capture loop variables
+		idx := i
+		q := query
+
+		se.workerPool.Submit(func() {
 			defer wg.Done()
 
-			semaphore <- struct{}{}
-			defer func() { <-semaphore }()
-
+			// Process individual search
+			// Note: We don't need ad-hoc semaphore here as WorkerPool limits concurrency
 			response, err := se.Search(ctx, q, options)
-			responses[index] = response
-			errors[index] = err
-		}(i, query)
+			responses[idx] = response
+			errors[idx] = err
+		})
 	}
 
 	wg.Wait()

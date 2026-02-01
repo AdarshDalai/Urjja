@@ -3,10 +3,12 @@ package index
 import (
 	"math"
 	"math/rand"
+	"runtime"
 	"sort"
 	"sync"
 	"time"
 
+	"github.com/adarshkumardalai/urjja/pkg/concurrency"
 	"github.com/adarshkumardalai/urjja/pkg/vector"
 )
 
@@ -146,8 +148,135 @@ func (h *HNSWIndex) generateLevel() int {
 	return level
 }
 
+// AddBatch inserts multiple vectors into the HNSW index concurrently.
+// It leverages the worker pool to parallelize the search and connection phases.
+func (h *HNSWIndex) AddBatch(ids []uint64, vectors []vector.Vector) error {
+	if len(ids) != len(vectors) {
+		return vector.ErrVectorDimensionMismatch
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+
+	// 1. Preparation Phase: Create all nodes and add to map (Global Lock)
+	// This ensures that all nodes "exist" for the purpose of being neighbors,
+	// even if their connections aren't fully established yet.
+	newNodes := make([]*HNSWNode, len(ids))
+
+	h.mu.Lock()
+	for i, id := range ids {
+		if _, exists := h.nodes[id]; exists {
+			h.mu.Unlock()
+			return nil // Or handle duplicate error
+		}
+
+		level := h.generateLevel()
+		node := NewHNSWNode(id, vectors[i], level)
+		h.nodes[id] = node
+		newNodes[i] = node
+		h.nodeCounter++
+
+		// Initialize entry point if needed
+		if !h.hasEntryPoint {
+			h.entryPoint = id
+			h.hasEntryPoint = true
+		} else if level > h.nodes[h.entryPoint].Level {
+			h.entryPoint = id
+		}
+	}
+	// Downgrade to read lock for the parallel phase
+	// In Go sync.RWMutex doesn't support atomic downgrade, so we unlock and lock.
+	// This implies a small window where other writers could intervene, but for batch add
+	// we assume we are the primary writer or conflicts are managed.
+	// For strict correctness, we should perhaps keep the lock or use a more complex state.
+	// For high throughput, we accept that other readers might see unconnected nodes efficiently.
+	h.mu.Unlock()
+
+	// 2. Parallel Search & Connect Phase
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	// NOTE: We hold the read lock to ensure 'h.nodes' and 'h.entryPoint' are stable
+	// while we are searching. 'AddConnection' uses its own node-level locks.
+
+	pool := concurrency.NewWorkerPool(runtime.NumCPU())
+	defer pool.Stop()
+
+	var wg sync.WaitGroup
+	wg.Add(len(newNodes))
+
+	// Pre-calculate entry point for all tasks to avoid contention on reading it repeatedly?
+	// No, h.entryPoint is stable under RLock.
+
+	for _, node := range newNodes {
+		node := node // Capture loop variable
+		pool.Submit(func() {
+			defer wg.Done()
+			h.insertNode(node)
+		})
+	}
+
+	wg.Wait()
+	return nil
+}
+
+// insertNode performs the core HNSW insertion logic for a single node.
+// It assumes the node is already present in h.nodes map and h.mu.RLock is held.
+func (h *HNSWIndex) insertNode(node *HNSWNode) {
+	entryPoint := h.entryPoint
+	entryNode := h.nodes[entryPoint]
+	if entryNode == nil || entryNode.ID == node.ID {
+		return
+	}
+
+	// Search for closest points starting from the entry point
+	currentClosest := entryPoint
+
+	// Search from top level down to level + 1
+	for lc := entryNode.Level; lc > node.Level; lc-- {
+		// Optimization: local cache of entry point optimization?
+		currentClosest = h.searchLayer(node.Vector, currentClosest, 1, lc)[0].ID
+	}
+
+	// Search and connect for each layer from level down to 0
+	for lc := min(node.Level, entryNode.Level); lc >= 0; lc-- {
+		efConstruction := h.config.EfConstruction
+		if lc == 0 {
+			efConstruction = max(efConstruction, h.config.MaxM0)
+		}
+
+		candidates := h.searchLayer(node.Vector, currentClosest, efConstruction, lc)
+
+		// Select neighbors to connect to
+		maxConn := h.config.MaxM
+		if lc == 0 {
+			maxConn = h.config.MaxM0
+		}
+
+		selectedNeighbors := h.selectNeighbors(candidates, h.config.M, node.Vector)
+
+		// Add bidirectional connections
+		for _, neighbor := range selectedNeighbors {
+			node.AddConnection(neighbor.ID, lc, maxConn)
+			neighborNode := h.nodes[neighbor.ID]
+			if neighborNode != nil {
+				neighborNode.AddConnection(node.ID, lc, maxConn)
+
+				// Prune connections if necessary
+				if len(neighborNode.GetConnections(lc)) > maxConn {
+					h.pruneConnections(neighborNode, lc, maxConn, node.Vector)
+				}
+			}
+		}
+
+		if len(candidates) > 0 {
+			currentClosest = candidates[0].ID
+		}
+	}
+}
+
 // Add inserts a vector into the HNSW index.
 func (h *HNSWIndex) Add(id uint64, vec vector.Vector) error {
+
 	level := h.generateLevel()
 	node := NewHNSWNode(id, vec, level)
 

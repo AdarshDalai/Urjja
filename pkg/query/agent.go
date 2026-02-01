@@ -10,7 +10,14 @@ import (
 	"github.com/adarshkumardalai/urjja/pkg/vector"
 )
 
-// AgentSearchEngine provides AI agent-aware search capabilities
+// Tool defines an action that the agent can execute
+type Tool interface {
+	Name() string
+	Description() string
+	Execute(ctx context.Context, args map[string]interface{}) (interface{}, error)
+}
+
+// AgentSearchEngine provides AI agent-aware search capabilities with tool use
 type AgentSearchEngine struct {
 	// Composition instead of embedding for clearer ownership
 	multiModalEngine *MultiModalSearchEngine
@@ -21,6 +28,17 @@ type AgentSearchEngine struct {
 	// Memory and context
 	conversationMemory *ConversationMemory
 	contextWindow      *ContextWindow
+
+	// Available tools
+	tools map[string]Tool
+}
+
+// RegisterTool adds a tool to the agent's capabilities
+func (ase *AgentSearchEngine) RegisterTool(tool Tool) {
+	if ase.tools == nil {
+		ase.tools = make(map[string]Tool)
+	}
+	ase.tools[tool.Name()] = tool
 }
 
 // AgentConfig holds configuration for AI agent integration
@@ -582,4 +600,86 @@ func (cw *ContextWindow) Add(query string) {
 
 func (cw *ContextWindow) GetQueries() []string {
 	return cw.queries
+}
+
+// PlanStep represents a single step in the agent's plan
+type PlanStep struct {
+	ToolName string
+	Args     map[string]interface{}
+	Reason   string
+}
+
+// Solve executes a complex goal by breaking it down into steps and executing tools
+// This implements the Plan -> Execute -> Refine loop
+func (ase *AgentSearchEngine) Solve(ctx context.Context, goal string) (string, error) {
+	// 1. Plan: For now, we use a simple heuristic planner for demonstration.
+	// In a real system, this would call an LLM.
+	plan, err := ase.plan(ctx, goal)
+	if err != nil {
+		return "", err
+	}
+
+	results := make([]string, 0)
+
+	// 2. Execute
+	for i, step := range plan {
+		tool, exists := ase.tools[step.ToolName]
+		if !exists {
+			return "", fmt.Errorf("tool not found: %s", step.ToolName)
+		}
+
+		output, err := tool.Execute(ctx, step.Args)
+		if err != nil {
+			return "", fmt.Errorf("step %d (%s) failed: %w", i, step.ToolName, err)
+		}
+
+		results = append(results, fmt.Sprintf("Step %d: %v", i+1, output))
+
+		// Refine / Update context (simplified)
+		// ase.updateContext(output)
+	}
+
+	// 3. Synthesize final answer
+	return fmt.Sprintf("Executed %d steps. Results: %v", len(plan), results), nil
+}
+
+// plan generates a sequence of actions based on the goal
+// This acts as a mock "LLM Planner"
+func (ase *AgentSearchEngine) plan(ctx context.Context, goal string) ([]PlanStep, error) {
+	// Logic to decompose "Find X and then Y"
+	// Hardcoded rule for the example: "Find red dress and shoes"
+
+	steps := []PlanStep{}
+
+	if strings.Contains(strings.ToLower(goal), "red dress") && strings.Contains(strings.ToLower(goal), "shoes") {
+		// Step 1: Search for dress
+		steps = append(steps, PlanStep{
+			ToolName: "search",
+			Args: map[string]interface{}{
+				"query": "red dress",
+			},
+			Reason: "First find the main item",
+		})
+
+		// Step 2: Search for matching shoes (mock logic: assuming we take the vector from result 1)
+		steps = append(steps, PlanStep{
+			ToolName: "recommend_similar",
+			Args: map[string]interface{}{
+				"category": "shoes",
+				"context":  "red dress result",
+			},
+			Reason: "Find complementary item",
+		})
+	} else {
+		// Default: simple search
+		steps = append(steps, PlanStep{
+			ToolName: "search",
+			Args: map[string]interface{}{
+				"query": goal,
+			},
+			Reason: "Direct search",
+		})
+	}
+
+	return steps, nil
 }
